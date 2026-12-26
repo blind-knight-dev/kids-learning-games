@@ -53,6 +53,10 @@ button:disabled{opacity:.3}
 .choices button.no{opacity:.3}
 .choices button.ok{background:#b8f0b0}
 .choices button.hint{outline:6px solid #ffc93c}
+/* 5지선다: 3개 + 2개로 가운데 정렬 */
+.choices[data-k="5"]:not(.list){display:flex;flex-wrap:wrap;justify-content:center}
+.choices[data-k="5"]:not(.list) button{flex:0 0 calc((100% - 24px)/3);min-height:92px;font-size:44px}
+.choices.list[data-k="5"] button{min-height:56px!important}
 .msg{min-height:40px;text-align:center;font-size:24px;font-weight:800;margin-top:12px}
 .slots{display:flex;gap:10px;justify-content:center}
 .slots span{width:74px;height:74px;border-radius:16px;border:4px dashed #d9c7a8;font-size:48px;font-weight:800;line-height:66px}
@@ -225,9 +229,9 @@ const range=(a,b)=>a+rnd(b-a+1);
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 const pick=a=>a[rnd(a.length)];
 /* answer 포함 n개의 보기 */
-const options=(ans,pool,n=hard?4:3)=>shuffle([ans,...shuffle([...new Set(pool)].filter(x=>x!==ans)).slice(0,n-1)]);
+const options=(ans,pool,n=5)=>shuffle([ans,...shuffle([...new Set(pool)].filter(x=>x!==ans)).slice(0,n-1)]);
 const nums=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
-const near=n=>options(n,nums(Math.max(0,n-3),n+3));
+const near=n=>options(n,nums(Math.max(0,n-3),n+3+Math.max(0,3-n))); /* 정답 ±3 안에서 4개 */
 const many=(e,n)=>Array(n).fill(e).join(' ');
 const rows=(e,n,off=0)=>{let h='';for(let i=0;i<n;i+=5){h+='<div>';for(let j=i;j<Math.min(i+5,n);j++)h+=`<span style="${j>=n-off?'opacity:.2':''}">${e}</span> `;h+='</div>'}return`<div class="pics" style="font-size:32px">${h}</div>`};
 
@@ -334,6 +338,10 @@ const WORDS=[['🍉','수박'],['🎒','가방'],['✏️','연필'],['🍓','�
 const WHO=[['🐻','곰이'],['🐰','토끼가'],['🐵','원숭이가'],['🐧','펭귄이'],['🐶','강아지가'],['🐱','고양이가']];
 const WHAT=[['🍉','수박을'],['🍓','딸기를'],['🥕','당근을'],['🍞','빵을'],['🐟','생선을'],['🍬','사탕을']];
 const ABC='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+/* 헷갈리기 쉬운 글자끼리(모양·소리) 먼저 보기로 쓴다 */
+const LOOK=['BDPR','CGOQ','EFHT','MNWV','IJLT','UVY','KXZ','SZ','AH','bdpq','ceo','mnu','hnr','ijl','vwy'];
+const simPool=(a,all)=>{const g=LOOK.filter(x=>x.includes(a)).join('').split('').filter(x=>x!==a&&all.includes(x));return[...new Set([...shuffle(g).slice(0,3),...shuffle(all)])]};
+const sim5=(a,all)=>shuffle([a,...simPool(a,all).filter(x=>x!==a).slice(0,4)]);
 const PHON={A:['🍎','apple'],B:['🐻','bear'],C:['🐱','cat'],D:['🐶','dog'],E:['🥚','egg'],F:['🐟','fish'],G:['🍇','grapes'],H:['🎩','hat'],I:['🍦','ice cream'],J:['🧃','juice'],K:['🪁','kite'],L:['🦁','lion'],M:['🌙','moon'],N:['👃','nose'],O:['🐙','octopus'],P:['🐷','pig'],Q:['👸','queen'],R:['🐰','rabbit'],S:['☀️','sun'],T:['🐯','tiger'],U:['☂️','umbrella'],V:['🎻','violin'],W:['🐳','whale'],Y:['🪀','yo-yo'],Z:['🦓','zebra']};
 const VOCAB=[['🐶','dog'],['🐱','cat'],['🐘','elephant'],['🐵','monkey'],['🐰','rabbit'],['🍎','apple'],['🍌','banana'],['🍓','strawberry'],['🥛','milk'],['🍞','bread'],['🚗','car'],['🚌','bus'],['✈️','airplane'],['⭐','star'],['🌙','moon'],['🌳','tree'],['🔴','red'],['🔵','blue'],['🟡','yellow'],['🟢','green']];
 const THINGS=['🍎','🍓','⭐','🐟','🎈','🚗','🐥','🍪','🌸','⚽'];
@@ -511,7 +519,7 @@ function miss(el){
 /* 보기 버튼: 두 번 틀리면 정답에 표시 */
 function answers(list,ans,onRight,onWrong){
   const box=app.querySelector('.choices');let wrong=0,done=false;
-  box.innerHTML=list.map(c=>`<button>${c}</button>`).join('');
+  box.innerHTML=list.map(c=>`<button>${c}</button>`).join('');box.dataset.k=list.length;
   const bs=[...box.children];
   bs.forEach((b,j)=>b.onclick=()=>{
     if(done||b.classList.contains('no'))return;
@@ -622,10 +630,10 @@ const QUIZ={
     if(hard){const a=range(2,9),b=range(2,9),c=range(1,9),n=a+b+c;return{id:`${a} + ${b} + ${c}`,q:'세 수를 더해요',html:`<div class="big" style="font-size:56px">${a} + ${b} + ${c}</div>`,speak:'모두 더하면 얼마일까요?',ok:`${a} 더하기 ${b} 더하기 ${c}${eun(c)} ${n}`,choices:near(n),answer:n}}
     const a=range(3,10),b=range(2,10),n=a+b;return{id:`${a} + ${b}`,q:'모두 몇 개일까요?',html:`${rows(e,a)}<div class="sub">➕</div>${rows(e,b)}<div class="sub">${a} + ${b} = ?</div>`,speak:'모두 몇 개일까요?',ok:`${a} 더하기 ${b}${eun(b)} ${n}`,choices:near(n),answer:n}},
   pattern(){
-    if(!hard&&Math.random()<.5){const [a,b,c]=shuffle(['🔴','🔵','🟡','🟢','⭐','❤️','🌙']),u=pick([[a,b,c],[a,a,b],[a,b,b]]),seq=Array.from({length:7},(_,i)=>u[i%3]),ans=seq.pop();return{id:`${seq.join('')} → ${ans}`,q:'다음에 올 것은?',html:`<div class="pics">${seq.join(' ')} ❓</div>`,speak:'다음에 올 것은 무엇일까요?',choices:options(ans,[a,b,c,'❤️','⭐','🌙'].filter((x,i,s)=>s.indexOf(x)===i)),answer:ans}}
+    if(!hard&&Math.random()<.5){const [a,b,c]=shuffle(['🔴','🔵','🟡','🟢','⭐','❤️','🌙']),u=pick([[a,b,c],[a,a,b],[a,b,b]]),seq=Array.from({length:7},(_,i)=>u[i%3]),ans=seq.pop();return{id:`${seq.join('')} → ${ans}`,q:'다음에 올 것은?',html:`<div class="pics">${seq.join(' ')} ❓</div>`,speak:'다음에 올 것은 무엇일까요?',choices:options(ans,['🔴','🔵','🟡','🟢','⭐','❤️','🌙']),answer:ans}}
     const d=pick(hard?[2,5,10,-1]:[1,2]),s=d<0?range(10,20):range(1,10),seq=[0,1,2,3].map(i=>s+d*i),n=s+d*4;return{id:`${seq.join(', ')}, ?`,q:'다음에 올 수는?',html:`<div class="sub" style="font-size:36px">${seq.join(', ')}, ?</div>`,speak:'다음에 올 수는 무엇일까요?',choices:near(n),answer:n}},
-  letter(){const a=pick(hard?ABC:ABC.slice(0,13)),f=hard?x=>x.toLowerCase():x=>x;return{id:`알파벳 ${f(a)}`,q:'잘 듣고 알파벳을 찾아요',html:'<div class="big">👂</div>',speak:a,lang:'en-US',choices:options(f(a),ABC.map(f)),answer:f(a)}},
-  phonics(){const a=pick(Object.keys(PHON)),[e,w]=PHON[a];return{id:`${w} → ${a}`,q:'어떤 글자로 시작할까요?',html:`<div class="big">${e}</div><div class="sub">${w}</div>`,speak:w,lang:'en-US',choices:options(a,ABC),answer:a}},
+  letter(){const a=pick(hard?ABC:ABC.slice(0,13)),f=hard?x=>x.toLowerCase():x=>x;return{id:`알파벳 ${f(a)}`,q:'잘 듣고 알파벳을 찾아요',html:'<div class="big">👂</div>',speak:a,lang:'en-US',choices:sim5(f(a),ABC.map(f)),answer:f(a)}},
+  phonics(){const a=pick(Object.keys(PHON)),[e,w]=PHON[a];return{id:`${w} → ${a}`,q:'어떤 글자로 시작할까요?',html:`<div class="big">${e}</div><div class="sub">${w}</div>`,speak:w,lang:'en-US',choices:sim5(a,ABC),answer:a}},
   vocab(){const [e,w]=pick(VOCAB);return{id:`${e} ${w}`,q:'잘 듣고 그림을 찾아요',html:`<div class="big">👂</div>${hard?'':`<div class="sub">${w}</div>`}`,speak:w,lang:'en-US',choices:options(e,VOCAB.map(x=>x[0])),answer:e}},
 };
 function quizRound(k){return(i,p,R)=>{
@@ -661,7 +669,8 @@ function readRound(i,p,R){
   R.set(text,[a,b,c,d]);
   shell(i,`<p class="q">읽고 알맞은 그림을 찾아요</p><div class="board"><div class="sub" style="font-size:34px;word-break:keep-all">${text}</div></div><div class="choices" style="--n:2"></div>`);
   app.querySelector('#spk').onclick=()=>say(text);
-  answers(shuffle([ans,s2[0]+o[0],s[0]+o2[0],s2[0]+o2[0]]),ans,()=>R.right(text),R.wrong);
+  const s3=pick(WHO.filter(x=>x!==s&&x!==s2)),o3=pick(WHAT.filter(x=>x!==o&&x!==o2));
+  answers(shuffle([ans,s2[0]+o[0],s[0]+o2[0],s2[0]+o2[0],pick([s3[0]+o[0],s[0]+o3[0]])]),ans,()=>R.right(text),R.wrong);
 }
 
 /* ───────── 빼기 5종 ───────── */
@@ -753,7 +762,7 @@ function danRec(a,ok){
   if(nx&&L&&L.n>=10&&L.ok/L.n>=.8&&!t.open.includes(nx)){t.open.push(nx);toast(`🔓 ${nx}단이 열렸어요!`);fanfare();later(()=>say(`${kn(nx)} 단이 열렸어요!`,'ko-KR',true),900)}
   saveStats();
 }
-const tChoices=(a,b)=>options(a*b,[...new Set([a*(b-1),a*(b+1),a*b+1,a*b-1,(a+1)*b,a*b+2,a*b-2])].filter(x=>x>0&&x!==a*b));
+const tChoices=(a,b)=>{const p=a*b,smart=[...new Set([a*(b-1),a*(b+1),(a+1)*b,p+1,p-1,p+2,p-2])].filter(x=>x>0&&x!==p);return shuffle([p,...[...shuffle(smart),...shuffle(nums(Math.max(1,p-4),p+4).filter(x=>x!==p&&!smart.includes(x)))].slice(0,4)])};
 /* 그림 묶음: 사과 3개씩 2묶음 */
 function tgroupRound(i,p,R){
   const [a,b,ei]=p||fresh(R,()=>{const a=danPick();return[a,range(2,a>=6?5:hard?9:6),rnd(THINGS.length)]},x=>`${x[0]} × ${x[1]}`);
@@ -921,9 +930,9 @@ function learn(set,i){
 function check(list,i,again){
   run++;if(i===0)boostNow=missionOpen('words');
   const [w,type]=list[i];
-  const others=shuffle(ALL.filter(x=>x[0]!==w[0]&&x[1]!==w[1])).slice(0,2);
+  const others=shuffle(ALL.filter(x=>x[0]!==w[0]&&x[1]!==w[1])).slice(0,4);
   const opts=shuffle([w,...others]);
-  page(`문제 ${i+1} / ${list.length}`,type?`<p class="q">영어로 뭐라고 할까요?</p><div class="board"><div class="big">${w[0]}</div><div class="sub">${w[2]}</div></div><div class="choices" style="--n:1"></div>`:`<p class="q">잘 듣고 그림을 찾아요</p><div class="board"><div class="big">👂</div><div class="sub">${w[1]}</div><button id="hear" style="font-size:24px;padding:10px 18px">🔊</button></div><div class="choices" style="--n:3"></div>`);
+  page(`문제 ${i+1} / ${list.length}`,type?`<p class="q">영어로 뭐라고 할까요?</p><div class="board"><div class="big">${w[0]}</div><div class="sub">${w[2]}</div></div><div class="choices list" style="--n:1"></div>`:`<p class="q">잘 듣고 그림을 찾아요</p><div class="board"><div class="big">👂</div><div class="sub">${w[1]}</div><button id="hear" style="font-size:24px;padding:10px 18px">🔊</button></div><div class="choices" style="--n:3"></div>`);
   if(!type){const hear=()=>say(w[1],'en-US');app.querySelector('#hear').onclick=hear;hear()}
   const key=x=>type?x[1]:x[0],prob={id:`${w[0]} ${w[1]} (${w[2]})`,p:null};
   let missed=false;
