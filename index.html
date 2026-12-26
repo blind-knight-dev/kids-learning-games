@@ -91,6 +91,24 @@ canvas{width:100%;max-width:420px;aspect-ratio:1;background:#fff;border-radius:2
 .parent .sum div{background:#fff;border-radius:16px;padding:12px;text-align:center;font-weight:800;font-size:22px}
 .parent .sum small{font-size:13px;font-weight:700}
 .parent .note{color:#8a7a6c;font-size:13px;margin-top:14px}
+.pbox{background:#fff;border-radius:16px;padding:8px 12px}
+.prow{padding:8px 0;border-bottom:1px solid #f1e5cf}
+.prow:last-child{border:0}
+.ptop{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700}
+.ptop b{font-size:15px;word-break:keep-all}
+.ptop span{white-space:nowrap;font-size:14px}
+.ptop small{display:inline;font-size:12px}
+.pbar{display:block;background:#f1e5cf;border-radius:99px;overflow:hidden;margin:5px 0}
+.pbar i{display:block;height:100%;border-radius:99px}
+.pill{color:#fff;border-radius:99px;padding:1px 9px;font-size:13px!important}
+.pnote{font-size:13px;font-weight:700;color:#8a7a6c;margin:6px 2px 0}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;align-items:end;text-align:center;padding-top:6px}
+.week div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-height:150px}
+.week span{width:70%;max-width:28px;background:#3f8efc;border-radius:8px 8px 3px 3px;min-height:3px}
+.week .td span{background:#ffb020}
+.week b{font-size:14px;margin-top:4px}
+.week small{font-size:11px;display:block;color:#8a7a6c}
+.week .mn{font-size:10px}
 .fix{display:flex;gap:10px;align-items:center}
 .fix input{font-size:24px;width:140px;text-align:center;border:3px solid #e7d9c2;border-radius:16px;padding:6px;font-family:inherit}
 .fix button{font-size:18px;padding:10px 20px}
@@ -344,9 +362,17 @@ let flow=null; /* 'map'이면 모험 지도에서 시작한 판 */
 /* stats[게임]={n:푼 문제, ok:한 번에 맞힘, f:끝낸 판, m:{문제:{c:틀린 횟수, due:다시 낼 횟수, p:다시 낼 때 쓸 값, t:시각}}} */
 const gs=k=>{const s=stats[k]||(stats[k]={});s.n=s.n||0;s.ok=s.ok||0;s.m=s.m||{};return s};
 const saveStats=()=>store.set('kid-stats',stats);
+/* 날짜별 기록(kid-days): {날짜:{n:푼 문제, ok:한 번에 맞힘, s:논 시간(초)}} — 이번 업데이트부터 쌓인다 */
+let days=store.get('kid-days',{});if(!days||typeof days!=='object'||Array.isArray(days))days={};
+const dayRec=()=>{const t=today();return days[t]||(days[t]={n:0,ok:0,s:0})};
+function saveDays(){const ks=Object.keys(days);if(ks.length>90)ks.sort((a,b)=>new Date(a)-new Date(b)).slice(0,ks.length-90).forEach(k=>delete days[k]);store.set('kid-days',days)}
+function dayLog(ok){const d=dayRec();d.n++;if(ok)d.ok++;saveDays()}
+/* 논 시간: 화면을 누를 때마다, 2분 안에 다시 누르면 그 사이를 논 시간으로 더한다 */
+let lastAct=0;
+document.addEventListener('pointerdown',()=>{const now=Date.now();if(lastAct&&now-lastAct<120000){dayRec().s+=Math.round((now-lastAct)/1000);saveDays()}lastAct=now},true);
 function logWrong(k,prob){
   if(!G[k]||G[k].nostat)return;
-  const s=gs(k);s.n++;
+  const s=gs(k);s.n++;dayLog(false);
   const e=s.m[prob.id]||(s.m[prob.id]={c:0});
   e.c++;e.t=Date.now();
   if(prob.p!=null){e.due=2;e.p=prob.p} /* 두 번 연속 맞힐 때까지 다시 낸다 */
@@ -356,7 +382,7 @@ function logWrong(k,prob){
 }
 function logRight(k,prob,missed){
   if(missed||!G[k]||G[k].nostat)return;
-  const s=gs(k);s.n++;s.ok++;
+  const s=gs(k);s.n++;s.ok++;dayLog(true);
   const e=s.m[prob.id];
   if(e&&e.due>0&&--e.due===0)delete e.p;
   saveStats();
@@ -928,28 +954,48 @@ function parentGate(note){
 function parentPage(){
   run++;hush();
   const pct=(a,b)=>b?Math.round(a/b*100)+'%':'-';
-  const tabRows=t=>{
-    const keys=[...new Set(t.games.flatMap(k=>G[k].sub||[['wlearn','wreview','wbook'].includes(k)?'words':k]))];
-    const trs=keys.filter(k=>stats[k]&&(stats[k].n||stats[k].f)).map(k=>{
-      const s=stats[k],g=G[k];
-      if(g.nostat)return`<tr><td>${g.n}</td><td class="n" colspan="3">끝낸 판 ${s.f||0}번</td></tr>`;
-      const due=dueList(k).length;
-      return`<tr><td>${g.n}</td><td class="n">${s.n}</td><td class="n">${pct(s.ok,s.n)}</td><td class="n">${due?due+'개':'-'}</td></tr>`}).join('');
-    return`<h2>${t.name}</h2>${trs?`<table><tr><th>게임</th><th class="n">푼 문제</th><th class="n">한 번에 맞힘</th><th class="n">다시 낼 문제</th></tr>${trs}</table>`:'<ul><li>아직 기록이 없어요</li></ul>'}`;
-  };
+  const tone=r=>r==null?'#d9c7a8':r<60?'#ef6f6c':r<80?'#ffb020':'#4cc38a';
+  const keysOf=t=>[...new Set(t.games.flatMap(k=>G[k].sub||[['wlearn','wreview','wbook'].includes(k)?'words':k]))];
+  /* 게임별: 푼 문제·정답률 (쓰기·짝 맞추기는 끝낸 판 수) */
+  const games=TABS.flatMap((t,ti)=>keysOf(t).map(k=>{const st=stats[k]||{},g=G[k];
+    return{k,ti,name:g.n,e:g.e||'🔠',ns:!!g.nostat,n:st.n||0,ok:st.ok||0,f:st.f||0,act:g.nostat?(st.f||0)*5:(st.n||0),
+      acc:!g.nostat&&st.n?Math.round(st.ok/st.n*100):null,due:dueList(k).length}}));
+  const maxAct=Math.max(1,...games.map(x=>x.act));
+  const played=games.filter(x=>x.act>0).sort((a,b)=>b.act-a.act),idle=games.filter(x=>!x.act);
+  const subj=TABS.map((t,ti)=>{const gg=games.filter(x=>x.ti===ti);const n=gg.reduce((a,x)=>a+x.n,0),ok=gg.reduce((a,x)=>a+x.ok,0),f=gg.filter(x=>x.ns).reduce((a,x)=>a+x.f,0);return{t,n,ok,f,act:gg.reduce((a,x)=>a+x.act,0),acc:n?Math.round(ok/n*100):null}});
+  const maxSub=Math.max(1,...subj.map(x=>x.act));
+  /* 최근 7일 */
+  const wk=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);const key=`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;const r=days[key]||{n:0,ok:0,s:0};return{lab:'일월화수목금토'[d.getDay()],dd:d.getDate(),...r,today:i===6}});
+  const maxDay=Math.max(1,...wk.map(x=>x.n)),wkN=wk.reduce((a,x)=>a+x.n,0),wkMin=Math.round(wk.reduce((a,x)=>a+x.s,0)/60),wkDays=wk.filter(x=>x.n||x.s>60).length;
+  const mins=s=>s<60?(s?'1분 미만':'-'):`${Math.round(s/60)}분`;
+  /* 보강하면 좋을 것 */
+  const tips=[];
+  played.filter(x=>x.acc!=null&&x.n>=5&&x.acc<80).sort((a,b)=>a.acc-b.acc).slice(0,2).forEach(x=>tips.push(`「${x.name}」 한 번에 맞힘 ${x.acc}%라 조금 더 연습하면 좋아요.`));
+  const lowSub=subj.filter(x=>x.act<maxSub*.25).map(x=>x.t.name==='English'?'영어':x.t.name);
+  if(lowSub.length&&maxSub>10)tips.push(`${lowSub.join('·')} 놀이가 다른 과목보다 적어요.`);
+  const goodOne=played.filter(x=>x.acc!=null&&x.n>=10&&x.acc>=90).sort((a,b)=>b.acc-a.acc)[0];
+  if(goodOne)tips.push(`「${goodOne.name}」은 ${goodOne.acc}%로 잘하고 있어요. 난이도를 '도전'으로 올려 봐도 좋아요.`);
+  const bar=(w,c,h=12)=>`<span class="pbar" style="height:${h}px"><i style="width:${Math.max(w>0?4:0,Math.round(w))}%;background:${c}"></i></span>`;
+  const subjHTML=subj.map(x=>`<div class="prow"><div class="ptop"><b>${x.t.name==='English'?'영어':x.t.name}</b><span>푼 문제 ${x.n}${x.f?` · 쓰기/짝맞추기 ${x.f}판`:''}</span></div>${bar(x.act/maxSub*100,x.t.c,14)}<div class="ptop"><small>한 번에 맞힘</small><span style="color:${tone(x.acc)}">${x.acc==null?'-':x.acc+'%'}</span></div></div>`).join('');
+  const gameHTML=played.map(x=>`<div class="prow"><div class="ptop"><b>${x.e} ${x.name}</b><span>${x.ns?`${x.f}판`:`${x.n}문제`}</span></div>${bar(x.act/maxAct*100,TABS[x.ti].c)}${x.ns?'':`<div class="ptop"><small>한 번에 맞힘${x.due?` · 다시 낼 문제 ${x.due}개`:''}</small><span class="pill" style="background:${tone(x.acc)}">${x.acc==null?'-':x.acc+'%'}</span></div>`}</div>`).join('');
+  const weekHTML=`<div class="week">${wk.map(x=>`<div class="${x.today?'td':''}"><small>${x.n||''}</small><span style="height:${Math.round(x.n/maxDay*90)}px"></span><b>${x.lab}</b><small>${x.dd}일</small><small class="mn">${mins(x.s)}</small></div>`).join('')}</div>`;
   const wrong=Object.entries(stats).flatMap(([k,s])=>G[k]?Object.entries(s.m||{}).map(([id,e])=>({k,id,e})):[])
     .sort((x,y)=>y.e.c-x.e.c||(y.e.t||0)-(x.e.t||0)).slice(0,12);
   const weakWords=ALL.filter(w=>w[1] in score&&level(w)<3);
   const total=Object.entries(stats).reduce((a,[k,s])=>G[k]&&!G[k].nostat?[a[0]+(s.n||0),a[1]+(s.ok||0)]:a,[0,0]);
   page('👪 어른용 기록',`<div class="parent">
   <div class="sum"><div>⭐ ${stars}<small>모은 별</small></div><div>🧸 ${stickers.length}<small>붙인 스티커${unclaimed()?` (받을 것 ${unclaimed()}개)`:''}</small></div><div>${total[0]}<small>푼 문제</small></div><div>${pct(total[1],total[0])}<small>한 번에 맞힘</small></div><div>🗺️ ${P.island}<small>깬 모험 섬</small></div><div>🐾 ${P.friends.length}<small>다 키운 친구</small></div></div>
+  <h2>📌 한눈에 보기</h2><ul>${tips.length?tips.map(t=>`<li>${t}</li>`).join(''):'<li>기록이 더 쌓이면 보강하면 좋을 게임을 알려 드려요.</li>'}</ul>
+  <h2>📅 최근 7일</h2><div class="pbox">${weekHTML}<p class="pnote">7일 동안 ${wkN}문제 · ${wkDays}일 놀았어요 · 약 ${wkMin}분</p></div>
+  <h2>📚 과목별</h2><div class="pbox">${subjHTML}</div>
+  <h2>🎮 게임별 (많이 한 순서)</h2><div class="pbox">${gameHTML||'<p class="pnote">아직 기록이 없어요</p>'}</div>
+  ${idle.length?`<p class="pnote" style="margin-top:8px">아직 안 한 게임</p><div class="chips">${idle.map(x=>`<span>${x.e} ${x.name}</span>`).join('')}</div>`:''}
   <h2>⭐ 별 개수 고치기</h2><div class="fix"><input id="fixv" type="number" inputmode="numeric" min="0" max="99999" value="${stars}" aria-label="별 개수"><button id="fixok">저장</button></div>
   <small class="note" id="fixmsg" style="margin-top:6px">예전 별 개수를 넣으면 되살아나요. 별을 늘리면 친구 먹이와 받을 스티커도 함께 늘어나요.</small>
   <h2>오늘의 미션 (${P.day?P.day.ms.filter(m=>m.n>=m.t).length:0} / 3)</h2><ul>${(P.day?P.day.ms:[]).map(m=>`<li>${m.n>=m.t?'✅':'⬜'} ${m.label}${m.t>1?` (${m.n}/${m.t})`:''}</li>`).join('')}</ul>
   <h2>자주 틀린 문제</h2>${wrong.length?`<ul>${wrong.map(({k,id,e})=>`<li>${id}<small>${G[k].n} · ${e.c}번 틀림${k==='words'?'':e.due>0&&e.p!=null?' · 다시 내는 중':' · 그 뒤로 두 번 맞힘'}</small></li>`).join('')}</ul>`:'<ul><li>아직 틀린 문제가 없어요</li></ul>'}
-  ${TABS.map(tabRows).join('')}
   <h2>아직 덜 익힌 영어 단어</h2>${weakWords.length?`<div class="chips">${weakWords.map(w=>`<span>${w[0]} ${w[1]} · ${w[2]}</span>`).join('')}</div>`:'<ul><li>배운 단어 중 덜 익힌 단어가 없어요</li></ul>'}
-  <p class="note">※ ‘한 번에 맞힘’은 처음 고른 답이 정답인 비율입니다.<br>※ 틀린 문제는 다음 판에 다시 나오고, 두 번 맞히면 그만 나옵니다. 빼기는 「빼기 → 틀린 문제」에서 모아 풀 수 있어요.<br>※ 첫 화면 버튼은 한 번 누르면 이름을 소리로 읽어 주고, 한 번 더 누르면 시작합니다.<br>※ 별 1개가 친구 먹이 1개가 되고, 별 10개마다 스티커 1장을 받습니다(별은 줄지 않습니다).<br>※ 기록은 이 기기(브라우저)에만 저장되고, 이번 업데이트부터 쌓입니다.</p>
+  <p class="note">※ ‘한 번에 맞힘’은 처음 고른 답이 정답인 비율입니다.<br>※ 틀린 문제는 다음 판에 다시 나오고, 두 번 맞히면 그만 나옵니다. 빼기는 「빼기 → 틀린 문제」에서 모아 풀 수 있어요.<br>※ 첫 화면 버튼은 한 번 누르면 이름을 소리로 읽어 주고, 한 번 더 누르면 시작합니다.<br>※ 별 1개가 친구 먹이 1개가 되고, 별 10개마다 스티커 1장을 받습니다(별은 줄지 않습니다).<br>※ 게임별·과목별 기록은 12월 26일부터, 날짜별 기록과 논 시간은 이번 업데이트부터 쌓입니다. 논 시간은 화면을 누른 간격으로 어림한 값입니다.<br>※ 막대 색: 초록 80% 이상 · 주황 60~79% · 빨강 60% 미만.<br>※ 기록은 이 기기(브라우저)에만 저장됩니다.</p>
   </div>`);
   const fv=app.querySelector('#fixv');
   app.querySelector('#fixok').onclick=()=>{
