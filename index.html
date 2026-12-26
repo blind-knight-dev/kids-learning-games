@@ -85,6 +85,66 @@ canvas{width:100%;max-width:420px;aspect-ratio:1;background:#fff;border-radius:2
 .parent .sum small{font-size:13px;font-weight:700}
 .parent .note{color:#8a7a6c;font-size:13px;margin-top:14px}
 .chips span{display:inline-block;background:#fff;border-radius:99px;padding:4px 10px;margin:3px;font-weight:700}
+/* 메뉴 읽어 주기: 한 번 누르면 읽고, 한 번 더 누르면 시작 */
+.armed{outline:5px solid #ffc93c;outline-offset:2px;position:relative}
+.armed::after{content:'👆 한 번 더!';position:absolute;top:-14px;right:-2px;background:#ef4444;color:#fff;font-size:13px;font-weight:800;padding:3px 8px;border-radius:99px;white-space:nowrap;animation:pop .4s;z-index:3}
+.tip{text-align:center;font-size:13px;font-weight:700;opacity:.6;margin-top:12px;word-break:keep-all}
+/* 첫 화면: 친구·미션·모험 */
+.hub{display:grid;grid-template-columns:1.25fr 1fr;gap:12px;margin-bottom:14px}
+.hub button{padding:10px 12px;text-align:left;min-height:92px}
+.petcard{display:flex;align-items:center;gap:8px}
+.petcard .pe{font-size:46px;line-height:1}
+.petcard>span:last-child{flex:1;min-width:0}
+.hub b{display:block;font-size:16px;word-break:keep-all}
+.hub small{display:block;font-size:13px;font-weight:700;opacity:.75;margin-top:4px}
+.hub .meter{display:block;height:10px;margin-top:5px}
+.hub .hungry{color:#d9661f;opacity:1}
+.ticks{display:block;font-size:24px;margin-top:6px;letter-spacing:2px}
+.mapbtn{display:block;width:100%;padding:16px 10px;font-size:24px;font-weight:800;background:#4cc38a;color:#fff;box-shadow:0 5px 0 #2f9a68;margin-bottom:16px}
+.mapbtn small{font-size:15px;opacity:.9;margin-left:6px}
+.mapbtn:active{box-shadow:0 2px 0 #2f9a68}
+/* 모험 지도 */
+.world{position:relative;border-radius:28px;overflow:hidden;box-shadow:inset 0 0 0 4px rgba(255,255,255,.7)}
+.world svg{position:absolute;left:0;top:0;width:100%;height:100%}
+.isl{position:absolute;width:66px;height:66px;margin:-33px 0 0 -33px;border-radius:50%;background:#ffe3a3;box-shadow:0 6px 0 #e3b964,0 0 0 5px #8bd77a;font-size:32px;display:flex;align-items:center;justify-content:center;padding:0}
+.isl.done{opacity:.55}
+.isl.done::after{content:'✅';position:absolute;right:-8px;top:-8px;font-size:20px}
+.isl.cur{box-shadow:0 6px 0 #e3b964,0 0 0 6px #ffc93c,0 0 0 13px rgba(255,201,60,.4);animation:bob 1.4s infinite}
+@keyframes bob{50%{transform:translateY(-6px)}}
+.token{position:absolute;font-size:40px;line-height:1;margin:-80px 0 0 -22px;transition:left 1s ease-in-out,top 1s ease-in-out;z-index:2;pointer-events:none;filter:drop-shadow(0 3px 2px rgba(0,0,0,.2))}
+.gobtn{font-size:26px!important;padding:16px 36px!important}
+/* 내 친구 */
+.petbox{background:#fff;border-radius:28px;padding:18px 12px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
+.petbox .pe{background:none;box-shadow:none;line-height:1.1;padding:4px 10px}
+.petbox small{font-weight:700;opacity:.7;font-size:15px}
+.bubble{background:#fff4d6;border-radius:18px;padding:8px 14px;font-weight:800;font-size:18px;position:relative;margin-bottom:8px;word-break:keep-all}
+.bubble::after{content:'';position:absolute;left:50%;bottom:-10px;margin-left:-10px;border:10px solid transparent;border-top-color:#fff4d6;border-bottom:0}
+.munch{animation:munch .35s}
+@keyframes munch{50%{transform:scale(1.15) rotate(-6deg)}}
+.grow{animation:pop .8s}
+.wiggle{animation:shake .4s}
+.village{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;font-size:40px;background:#fff;border-radius:20px;padding:10px}
+.plus1{position:absolute;font-size:22px;font-weight:800;color:#d9661f;animation:up 1s forwards;pointer-events:none}
+@keyframes up{to{transform:translateY(-60px);opacity:0}}
+/* 오늘의 미션 */
+.mis{display:grid;gap:12px}
+.mis button{display:flex;align-items:center;gap:10px;padding:14px 12px;text-align:left;font-size:19px;font-weight:800}
+.mis button i{font-style:normal;font-size:36px;width:44px;text-align:center}
+.mis button span{flex:1;word-break:keep-all}
+.mis button small{display:block;font-size:14px;opacity:.65}
+.mis button b{font-size:14px;color:#2fae74;white-space:nowrap}
+.mis button.ok{background:#e6f8ea}
+/* 깜짝 보상 */
+.boxbtn{background:none!important;box-shadow:none!important;font-size:120px;line-height:1.1;animation:wig 1.2s infinite}
+.boxbtn.opening{animation:shake .25s 3}
+@keyframes wig{0%,60%,100%{transform:rotate(0)}70%{transform:rotate(-8deg)}80%{transform:rotate(8deg)}90%{transform:rotate(-4deg)}}
+.toast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);background:#2fae74;color:#fff;font-weight:800;font-size:17px;padding:10px 18px;border-radius:99px;z-index:50;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis;pointer-events:none;animation:toast 2.8s forwards;box-shadow:0 4px 12px rgba(0,0,0,.15)}
+@keyframes toast{0%{opacity:0;top:-40px}12%,85%{opacity:1;top:calc(12px + env(safe-area-inset-top))}100%{opacity:0}}
+.fx{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:40;overflow:hidden}
+.fx .cf{position:absolute;top:-8vh;font-size:30px;animation:fall 2s linear forwards}
+@keyframes fall{to{transform:translateY(116vh) rotate(540deg)}}
+.fx .bm{position:absolute;font-size:28px;animation:bm 1s ease-out forwards}
+@keyframes bm{to{transform:translate(var(--dx),var(--dy)) scale(.4);opacity:0}}
 </style>
 </head>
 <body>
@@ -112,23 +172,61 @@ const near=n=>options(n,nums(Math.max(0,n-3),n+3));
 const many=(e,n)=>Array(n).fill(e).join(' ');
 const rows=(e,n,off=0)=>{let h='';for(let i=0;i<n;i+=5){h+='<div>';for(let j=i;j<Math.min(i+5,n);j++)h+=`<span style="${j>=n-off?'opacity:.2':''}">${e}</span> `;h+='</div>'}return`<div class="pics" style="font-size:32px">${h}</div>`};
 
-function say(text,lang='ko-KR'){
+/* 그림 글자(이모지)·기호는 읽지 않게 지운다 */
+const plain=s=>String(s).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\uFE0F\u200D「」·▶◀]/gu,' ').replace(/\s+/g,' ').trim();
+function say(text,lang='ko-KR',keep){
   if(!('speechSynthesis'in window))return;
-  speechSynthesis.cancel();
+  if(!keep)speechSynthesis.cancel();
+  text=plain(text);if(!text)return;
   const u=new SpeechSynthesisUtterance(text);
   u.lang=lang;u.rate=.85;u.pitch=1.1;
   speechSynthesis.speak(u);
 }
 let ac;
-function beep(good){
+function tone(fs,step=.09,len=.18,vol=.12){
   try{
     ac=ac||new(window.AudioContext||window.webkitAudioContext)();
-    (good?[660,880,1100]:[240]).forEach((f,i)=>{
-      const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.09;
-      o.frequency.value=f;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);
-      o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.2);
+    if(ac.state==='suspended')ac.resume();
+    fs.forEach((f,i)=>{
+      const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*step;
+      o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);
+      o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len+.02);
     });
   }catch(e){}
+}
+const beep=good=>tone(good?[660,880,1100]:[240]);
+const fanfare=()=>tone([523,659,784,1047,1319],.12,.3);
+const blip=()=>tone([880],.05,.08,.06);
+
+/* ───────── 깜짝 효과: 꽃가루·폭죽·알림 ───────── */
+function fx(cls,n,place){
+  const box=document.createElement('div');box.className='fx';
+  const pool=cls==='cf'?['🎉','🎊','⭐','✨','💖','🌟','🍬']:['✨','⭐','🌟','💥','💖','🎆'];
+  for(let j=0;j<n;j++){const s=document.createElement('span');s.className=cls;s.textContent=pick(pool);place(s);box.appendChild(s)}
+  document.body.appendChild(box);setTimeout(()=>box.remove(),3600);
+}
+const confetti=(n=26)=>fx('cf',n,s=>{s.style.left=rnd(96)+'%';s.style.animationDuration=(1.6+Math.random())+'s';s.style.animationDelay=(Math.random()*.4)+'s'});
+function boom(times=1){
+  for(let t=0;t<times;t++)setTimeout(()=>{
+    const x=25+rnd(50),y=22+rnd(30);
+    fx('bm',18,s=>{const a=Math.random()*6.283,r=70+rnd(90);s.style.left=x+'%';s.style.top=y+'%';s.style.setProperty('--dx',Math.cos(a)*r+'px');s.style.setProperty('--dy',Math.sin(a)*r+'px')});
+  },t*450);
+}
+function toast(text){
+  const t=document.createElement('div');t.className='toast';t.textContent=text;
+  document.body.appendChild(t);setTimeout(()=>t.remove(),2900);
+}
+
+/* ───────── 메뉴 읽어 주기: 한 번 누르면 이름을 읽어 주고, 한 번 더 누르면 시작 ───────── */
+let armed=null,hints=0;
+function tap2(btn,label,act){
+  if(!btn)return;
+  btn.addEventListener('click',()=>{
+    if(armed===btn&&btn.isConnected){armed=null;btn.classList.remove('armed');act();return}
+    if(armed)armed.classList.remove('armed');
+    armed=btn;btn.classList.add('armed');blip();
+    say(label+(hints++<4?'. 한 번 더 누르면 시작해요':''));
+  });
 }
 
 /* ───────── 자료 ───────── */
@@ -162,6 +260,43 @@ const STORY=[
 ['🍪',(a,b)=>`쿠키 ${a}개가 있는데 친구에게 ${b}개를 줬어요. 몇 개 남았을까요?`],
 ['🚗',(a,b)=>`자동차 ${a}대 중에서 ${b}대가 떠났어요. 몇 대 남았을까요?`]];
 const STICKERS='🦄 🐶 🐱 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🐧 🐥 🦉 🐢 🐙 🦋 🐞 🐳 🐬 🦕 🦖 🌈 ⭐ 🌙 🌞 🌸 🌻 🍀 🍓 🍉 🍒 🍦 🍩 🧁 🍭 🎈 🎁 🎀 ⚽ 🚀 🚗 🚂 🚁 ⛵ 👑 💎 🎵 🏰 🦒 🐘 🦀 🐠'.split(' ');
+const GOLD='👑 💎 🏆 🌟 🦄 🐉 🎖️ 🪅 🎠 🔮 🪄 🧚'.split(' '); /* 미션·보물상자에서만 나오는 반짝 스티커 */
+
+/* ───────── 키우는 친구: 캐릭터 그림은 이 표만 바꾸면 됩니다 ─────────
+   egg: 알 모습, s: [아기, 꼬마, 어른] 단계별 [그림, 이름]
+   그림 자리에는 이모지 대신 이미지 주소('img:파일이름.png')를 넣어도 됩니다. */
+const PETS=[
+  {egg:'🥚',s:[['🦎','아기 공룡'],['🦕','꼬마 공룡'],['🦖','대장 공룡']]},
+  {egg:'🥚',s:[['🐣','아기 병아리'],['🐥','꼬마 병아리'],['🐓','멋쟁이 닭']]},
+  {egg:'🥚',s:[['🐴','아기 망아지'],['🐎','꼬마 말'],['🦄','무지개 유니콘']]},
+  {egg:'🥚',s:[['🐟','아기 물고기'],['🐬','꼬마 돌고래'],['🐳','왕 고래']]},
+  {egg:'🥚',s:[['🐛','아기 애벌레'],['🐛','통통 애벌레'],['🦋','예쁜 나비']]},
+  {egg:'🥚',s:[['🐱','아기 고양이'],['🐈','꼬마 고양이'],['🦁','용감한 사자']]},
+];
+const STAGE=[0,8,25,50], GROWN=80; /* 먹이를 이만큼 먹으면 다음 모습, GROWN이면 다 큼 */
+const art=(a,cls='')=>a.startsWith('img:')?`<img src="${a.slice(4)}" alt="" class="${cls}" style="height:1em;vertical-align:middle">`:a;
+
+/* ───────── 모험 지도: 섬나라마다 5개 섬 + 보물섬(T) ───────── */
+const WORLDS=[
+  {n:'🌼 꽃 섬나라',bg:'#d8f3ff',keys:['cons','count','plus','vocab','mtake','T']},
+  {n:'🍓 딸기 섬나라',bg:'#ffe1ea',keys:['first','more','word','letter','hop','T']},
+  {n:'🌊 바다 섬나라',bg:'#cdeeff',keys:['make','split','phonics','read','diff','T']},
+  {n:'🍦 아이스크림 섬나라',bg:'#efe6ff',keys:['cons','pattern','vocab','traceKo','mstory','T']},
+  {n:'🌙 달님 섬나라',bg:'#e3e8ff',keys:['word','plus','memory','first','drill','T']},
+];
+
+/* ───────── 놀이 기록(kid-play): 친구·모험·오늘의 미션 ───────── */
+const today=()=>{const d=new Date();return`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`};
+let P=store.get('kid-play',null);
+if(!P||typeof P!=='object'||Array.isArray(P))P={};
+if(typeof P.base!=='number')P.base=stars-10; /* 처음엔 먹이 10개를 주고 시작 */
+P.spent=+P.spent||0;P.island=+P.island||0;P.bonus=+P.bonus||0;P.fd=P.fd||'';
+if(!P.pet||typeof P.pet!=='object')P.pet={k:0,e:0};
+P.pet.k=+P.pet.k||0;P.pet.e=+P.pet.e||0;
+if(!Array.isArray(P.friends))P.friends=[];
+const savePlay=()=>store.set('kid-play',P);
+const food=()=>Math.max(0,stars-P.base-P.spent);
+let flow=null; /* 'map'이면 모험 지도에서 시작한 판 */
 
 /* ───────── 기록: 게임별 푼 문제·정답·틀린 문제 ───────── */
 /* stats[게임]={n:푼 문제, ok:한 번에 맞힘, f:끝낸 판, m:{문제:{c:틀린 횟수, due:다시 낼 횟수, p:다시 낼 때 쓸 값, t:시각}}} */
@@ -190,7 +325,53 @@ function retryP(k,S){
   const d=dueList(k).filter(([id])=>!S.used.has(id));
   return d.length&&Math.random()<.6?pick(d)[1].p:null;
 }
-const unclaimed=()=>Math.max(0,Math.floor(stars/STEP)-stickers.length);
+/* 별 10개마다 1장 + 선물·보물·미션으로 바로 붙인 스티커(bonus) */
+const unclaimed=()=>Math.max(0,Math.floor(stars/STEP)+P.bonus-stickers.length);
+function giveSticker(s){P.bonus++;stickers.push(s);store.set('kid-stickers',stickers);savePlay()}
+
+/* ───────── 오늘의 미션 3개 ───────── */
+const KO_GAMES=['cons','first','make','word','read','traceKo'];
+const MINUS_KEYS=()=>['minus',...G.minus.sub];
+const EN_KEYS=['words','letter','phonics','vocab','memory','traceEn'];
+function newMissions(){
+  const one=k=>({type:'game',label:`「${G[k].n}」 한 판 하기`,keys:[k],go:k,icon:G[k].e,t:1});
+  const ko=Math.random()<.5?{type:'game',label:'한글 놀이 한 판 하기',keys:KO_GAMES,go:'tab0',icon:'🔤',t:1}:one(pick(['cons','first','make','word','read']));
+  const ma=Math.random()<.6?{type:'game',label:'빼기 한 판 하기',keys:MINUS_KEYS(),go:'minus',icon:'➖',t:1}:one(pick(['count','more','split','plus','pattern']));
+  const en={type:'game',label:'영어 놀이 한 판 하기',keys:EN_KEYS,go:'tab2',icon:'🔠',t:1};
+  const third=pick([en,en,
+    {type:'island',label:'모험 섬 2개 깨기',go:'map',icon:'🏝️',t:2},
+    {type:'stars',label:'별 15개 모으기',go:'map',icon:'⭐',t:15},
+    {type:'streak',label:'5번 연속 맞히기',go:'map',icon:'🔥',t:5},
+    {type:'feed',label:'친구에게 먹이 5번 주기',go:'pet',icon:'🍖',t:5}]);
+  return[ko,ma,third].map(m=>({...m,n:0}));
+}
+function ensureDay(){if(!P.day||P.day.d!==today()||!Array.isArray(P.day.ms)){P.day={d:today(),ms:newMissions(),done:false,cel:false};savePlay()}}
+const celDue=()=>{ensureDay();return P.day.done&&!P.day.cel};
+/* 미션 진행: type = game(게임 key) / island / stars(개수) / streak(연속 수) / feed(개수) */
+function ev(type,arg){
+  ensureDay();const D=P.day;
+  D.ms.forEach(m=>{
+    if(m.n>=m.t)return;
+    const was=m.n;
+    if(type==='game'){if(m.type==='game'&&m.keys.includes(arg))m.n++}
+    else if(type==='streak'){if(m.type==='streak')m.n=Math.max(m.n,Math.min(m.t,arg))}
+    else if(m.type===type)m.n=Math.min(m.t,m.n+(arg||1));
+    if(m.n>=m.t&&was<m.t){fanfare();toast('🎯 미션 완료! '+m.label)}
+  });
+  if(!D.done&&D.ms.every(m=>m.n>=m.t))D.done=true;
+  savePlay();
+}
+function addStars(n=1){stars+=n;store.set('kid-stars',stars);ev('stars',n)}
+
+/* ───────── 연속 정답 보상 ───────── */
+let streak=0;
+function streakHit(clean){
+  if(!clean){streak=0;return null}
+  streak++;ev('streak',streak);
+  if(streak%5===0){boom(2);confetti(40);fanfare();return`${streak}번 연속 정답! 🔥 최고예요!`}
+  if(streak===3){confetti(24);return'3번 연속 정답! 🔥'}
+  return null;
+}
 
 /* ───────── 화면 틀 ───────── */
 let run=0, curTotal=ROUNDS; /* run: 화면을 벗어나면 예약된 동작 취소 */
@@ -220,20 +401,68 @@ function answers(list,ans,onRight,onWrong){
   });
   return bs;
 }
-function win(i,next,done,text,lang){
-  stars++;store.set('kid-stars',stars);beep(true);
-  app.querySelector('#msg').textContent=pick(['참 잘했어요! 🎉','딩동댕! ⭐','최고예요! 👍','멋져요! 💖']);
+function win(i,next,done,text,lang,clean){
+  addStars(1);beep(true);
+  const st=streakHit(clean);
+  app.querySelector('#msg').textContent=st||pick(['참 잘했어요! 🎉','딩동댕! ⭐','최고예요! 👍','멋져요! 💖']);
   if(text)say(text,lang);
-  later(()=>i+1<curTotal?next(i+1):done(),1400);
+  if(st)say(st,'ko-KR',!!text);
+  later(()=>i+1<curTotal?next(i+1):done(),st?2400:1400);
 }
-function finish(again,key){
+/* 단계를 차례로 보여 준 뒤 end 실행 (선물상자 → 미션 축하 → 끝 화면/지도) */
+function seq(steps,end){const s=steps.filter(Boolean);const nx=()=>s.length?s.shift()(nx):end();nx()}
+function finish(again,key,mkey=key){
   if(key&&G[key]){const s=gs(key);s.f=(s.f||0)+1;saveStats()}
-  const left=unclaimed();
-  app.innerHTML=`<div class="end"><div class="big">🏆</div><p class="q">다 풀었어요!<br>⭐ ${stars}</p>${left?'<p class="q" style="color:#d9661f">🎁 새 스티커를 받을 수 있어요!</p>':`<p class="q" style="font-size:18px">🧸 스티커까지 ⭐ ${STEP-stars%STEP}개 더!</p>`}<div class="row">${left?'<button id="stk" class="gold">🧸 스티커 붙이기</button>':''}<button id="again">한 번 더</button><button id="back">🏠 처음으로</button></div></div>`;
+  ev('game',mkey);
+  const map=flow==='map';
+  if(map){P.island++;savePlay();ev('island',1)}
+  const gift=Math.random()<.25;let stop=false;
+  seq([gift&&(n=>openBox('gift',n)),celDue()&&(n=>{stop=true;celebrate(n)})],
+    ()=>map?showMap({walk:true,auto:!stop}):finishScreen(again));
+}
+function finishScreen(again){
+  run++;flow=null;
+  const left=unclaimed(),D=P.day,done=D.ms.filter(m=>m.n>=m.t).length;
+  app.innerHTML=`<div class="end"><div class="big">🏆</div><p class="q">다 풀었어요!<br>⭐ ${stars}</p>${left?'<p class="q" style="color:#d9661f">🎁 새 스티커를 받을 수 있어요!</p>':`<p class="q" style="font-size:18px">🧸 스티커까지 ⭐ ${STEP-stars%STEP}개 더!</p>`}<p class="q" style="font-size:17px">🎯 오늘의 미션 ${done} / 3 · 🍖 먹이 ${food()}개</p><div class="row">${left?'<button id="stk" class="gold">🧸 스티커 붙이기</button>':''}<button id="again">🔁 한 번 더</button><button id="map">🗺️ 모험 지도</button><button id="back">🏠 처음으로</button></div></div>`;
   say(left?'다 풀었어요. 새 스티커를 받을 수 있어요!':'다 풀었어요. 정말 잘했어요!');
-  app.querySelector('#again').onclick=again;
+  tap2(app.querySelector('#again'),'한 번 더',again);
+  tap2(app.querySelector('#map'),'모험 지도',()=>showMap());
   app.querySelector('#back').onclick=home;
-  if(left)app.querySelector('#stk').onclick=()=>stickerBoard();
+  if(left)tap2(app.querySelector('#stk'),'스티커 붙이기',()=>stickerBoard());
+}
+/* 선물상자(gift)·보물상자(treasure) 열기 */
+function openBox(kind,next){
+  run++;hush();
+  const T=kind==='treasure';
+  page(T?'🏝️ 보물섬':'🎁 깜짝 선물',`<p class="q">${T?'보물상자를 찾았어요!':'깜짝 선물이 왔어요!'}<br>눌러서 열어 보세요</p><div class="board"><button id="box" class="boxbtn" aria-label="열기">${T?'🧰':'🎁'}</button><div id="prize" class="sub"></div></div><div class="row" id="after"></div>`);
+  say(T?'보물상자를 찾았어요! 눌러서 열어 보세요':'깜짝 선물이 왔어요! 눌러서 열어 보세요');
+  const box=app.querySelector('#box');let opened=false;
+  box.onclick=()=>{
+    if(opened)return;opened=true;box.classList.add('opening');blip();
+    later(()=>{
+      let text,talk;
+      if(T||Math.random()<.6){const s=T?pick(GOLD):pick(STICKERS);giveSticker(s);
+        if(T)P.base-=5;savePlay();
+        box.textContent=s;text=T?'반짝 스티커 + 🍖 먹이 5개!':'새 스티커를 받았어요!';talk=T?'반짝 스티커와 먹이 다섯 개를 찾았어요!':'새 스티커를 받았어요! 스티커판에 붙여 놓았어요'}
+      else{P.base-=5;savePlay();box.textContent='🍖';text='🍖 먹이 5개!';talk='친구에게 줄 먹이 다섯 개를 받았어요!'}
+      box.classList.remove('opening');box.classList.add('grow');box.style.animation='pop .7s';
+      app.querySelector('#prize').textContent=text;
+      boom(2);confetti(30);fanfare();say(talk);
+      app.querySelector('#after').innerHTML='<button id="go" class="gold" style="font-size:24px">좋아요 ▶</button>';
+      app.querySelector('#go').onclick=next;
+    },800);
+  };
+}
+/* 오늘의 미션을 다 끝냈을 때 크게 축하하고 마무리 */
+function celebrate(next){
+  run++;hush();flow=null;
+  P.day.cel=true;const s=pick(GOLD);giveSticker(s);
+  app.innerHTML=`<div class="end"><div class="big">🏆</div><p class="q" style="font-size:30px">오늘의 미션 완료!</p><p class="q">선물로 반짝 스티커를 받았어요</p><div class="big" style="animation:pop .8s">${s}</div><p class="q" style="font-size:18px;line-height:1.5">오늘도 정말 열심히 했어요.<br>내일 또 새 미션이 기다려요! 👋</p><div class="row"><button id="stk" class="gold">🧸 스티커판 보기</button><button id="go">▶ 더 놀기</button><button id="back">🏠 처음으로</button></div></div>`;
+  fanfare();boom(4);confetti(50);setTimeout(()=>confetti(40),1500);
+  say('오늘의 미션을 모두 끝냈어요! 반짝 스티커를 선물로 줄게요. 정말 잘했어요. 내일 또 만나요!');
+  tap2(app.querySelector('#stk'),'스티커판 보기',()=>stickerBoard());
+  tap2(app.querySelector('#go'),'더 놀기',next);
+  app.querySelector('#back').onclick=home;
 }
 
 /* 한 판(5문제) 진행: 각 게임은 round(i, p, R, S)를 가진다.
@@ -250,7 +479,7 @@ function play(key,i=0,S){
     used:id=>S.used.has(id),
     set(id,pp){prob={id,p:pp};S.used.add(id)},
     wrong(){if(missed||!prob)return;missed=true;logWrong(k,prob)},
-    right(text,lang){if(prob)logRight(k,prob,missed);win(i,n=>play(key,n,S),()=>finish(again,S.queue?null:key),text,lang)}
+    right(text,lang){if(prob)logRight(k,prob,missed);win(i,n=>play(key,n,S),()=>finish(again,S.queue?null:key,key),text,lang,!missed)}
   };
   G[k].round(i,p,R,S);
 }
@@ -377,12 +606,12 @@ function drillRound(i,p,R){
   answers(near(n),n,()=>R.right(`${a} 빼기 ${b}는 ${n}`),()=>{R.wrong();app.querySelector('#help').innerHTML=rows('🔵',a,b)});
 }
 function minusMenu(){
-  run++;hush();tab=1;paint();
+  run++;hush();tab=1;paint();flow=null;
   const subs=G.minus.sub,due=subs.reduce((s,k)=>s+dueList(k).length,0);
   page('➖ 빼기',`<div class="menu">${subs.map(k=>`<button data-game="${k}"><i>${G[k].e}</i>${G[k].s}</button>`).join('')}${due?`<button id="redo" style="--c:#ffc93c"><i>🔁</i>틀린 문제<small>${due}개 다시 풀기</small></button>`:''}</div>`);
-  app.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>openGame(b.dataset.game));
-  if(due)app.querySelector('#redo').onclick=retryMinus;
-  say('어떤 빼기를 해 볼까요?');
+  app.querySelectorAll('[data-game]').forEach(b=>tap2(b,G[b.dataset.game].n,()=>openGame(b.dataset.game)));
+  if(due)tap2(app.querySelector('#redo'),'틀린 문제 다시 풀기',retryMinus);
+  say('어떤 빼기를 해 볼까요? 한 번 누르면 이름을 읽어 줘요');
 }
 /* 빼기 5종에서 틀린 문제만 모아 풀기 */
 function retryMinus(){
@@ -444,7 +673,7 @@ function memoryGame(){
     const [x,y]=open;open=[];
     if(deck[x].a===deck[y].a){
       cards[x].className=cards[y].className='ok';beep(true);
-      if(++found===n){stars+=ROUNDS;store.set('kid-stars',stars);later(()=>finish(memoryGame,'memory'),1200)}
+      if(++found===n){addStars(ROUNDS);later(()=>finish(memoryGame,'memory'),1200)}
     }else{lock=true;later(()=>{hide(x);hide(y);lock=false},1100)}
   });
 }
@@ -460,9 +689,10 @@ function sayWord(w){
   const u=new SpeechSynthesisUtterance(w[2]);u.lang='ko-KR';u.rate=.9;speechSynthesis.speak(u);
 }
 function themeMenu(){
-  run++;hush();
+  run++;hush();flow=null;
   page('무엇을 배울까요?',`<div class="menu">${THEMES.map(([n,list],i)=>`<button data-t="${i}">${n}<small>⭐ ${list.filter(w=>level(w)>=3).length} / ${list.length}</small></button>`).join('')}</div>`);
-  app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>learn(weakest(THEMES[+b.dataset.t][1],3),0));
+  app.querySelectorAll('[data-t]').forEach(b=>tap2(b,THEMES[+b.dataset.t][0],()=>learn(weakest(THEMES[+b.dataset.t][1],3),0)));
+  say('무엇을 배울까요?');
 }
 /* 1단계: 카드로 3개 익히기 */
 function learn(set,i){
@@ -489,8 +719,9 @@ function check(list,i,again){
   const bs=answers(opts.map(key),key(w),()=>{
     if(!missed)mark(w,1);
     logRight('words',prob,missed);
-    stars++;store.set('kid-stars',stars);beep(true);sayWord(w);
-    app.querySelector('#msg').textContent=`${w[1]} = ${w[2]} 🎉`;
+    addStars(1);beep(true);sayWord(w);
+    const st=streakHit(!missed);
+    app.querySelector('#msg').textContent=`${w[1]} = ${w[2]} 🎉`+(st?` · ${st}`:'');
     later(()=>i+1<list.length?check(list,i+1,again):finish(again,'words'),2200);
   },()=>{if(!missed){missed=true;mark(w,-1);logWrong('words',prob)}});
   if(type)bs.forEach((b,j)=>{b.style.fontSize='30px';b.style.minHeight='68px';b.addEventListener('click',()=>say(opts[j][1],'en-US'))});
@@ -519,7 +750,7 @@ function stickerBoard(pg,fresh){
   <p class="q" style="font-size:16px;margin-top:14px">⭐ 별 ${STEP}개 = 스티커 1개 · 모은 스티커 ${stickers.length}개</p>`);
   app.querySelector('#prev').onclick=()=>stickerBoard(pg-1);
   app.querySelector('#nextp').onclick=()=>stickerBoard(pg+1);
-  if(left)app.querySelector('#get').onclick=chooseSticker;
+  if(left)tap2(app.querySelector('#get'),'스티커 붙이기',chooseSticker);
   if(fresh!=null)say('스티커를 붙였어요!');else if(left)say(`스티커를 ${left}개 붙일 수 있어요`);
 }
 function chooseSticker(){
@@ -532,6 +763,114 @@ function chooseSticker(){
     stickers.push(three[j]);store.set('kid-stickers',stickers);beep(true);
     stickerBoard(null,stickers.length-1);
   });
+}
+
+/* ───────── 내 친구 키우기: 별 1개 = 먹이 1개 ───────── */
+function petStage(pt=P.pet){
+  const sp=PETS[pt.k%PETS.length];let st=0;
+  for(let j=1;j<STAGE.length;j++)if(pt.e>=STAGE[j])st=j;
+  const lo=STAGE[st],hi=st<STAGE.length-1?STAGE[st+1]:GROWN;
+  return{st,e:st?sp.s[st-1][0]:sp.egg,name:st?sp.s[st-1][1]:'신기한 알',grown:pt.e>=GROWN,
+    pct:Math.min(100,Math.round((pt.e-lo)/(hi-lo)*100)),need:Math.max(0,hi-pt.e)};
+}
+const grownArt=k=>PETS[k%PETS.length].s[2][0];
+/* n개 먹이기. 모습이 바뀌면 'up' */
+function feed(n){
+  const ps=petStage();if(ps.grown)return null;
+  n=Math.min(n,food(),ps.need);if(n<=0)return null;
+  P.pet.e+=n;P.spent+=n;P.fd=today();savePlay();ev('feed',n);
+  const now=petStage();return now.st!==ps.st||now.grown?'up':'ok';
+}
+function petPage(fx,gain){
+  run++;if(!fx)hush();flow=null;
+  const ps=petStage(),f=food(),hungry=P.fd!==today();
+  const bubble=ps.grown?'다 컸어요! 고마워요 💖':hungry?(f?'배고파요! 먹이 주세요 😋':'배고파요… 별을 모아 주세요'):(f?'또 주세요! 😋':'냠냠, 배불러요 💖');
+  page('🐾 내 친구',`<div class="petbox" style="position:relative"><div class="bubble">${bubble}</div>
+  <button id="pe" class="pe ${fx||''}" style="font-size:${[90,96,116,136][ps.st]}px" aria-label="${ps.name}">${art(ps.e)}</button>
+  <div class="sub">${ps.name}</div>
+  ${ps.grown?'':`<span class="meter" style="height:18px;width:80%;flex:none"><i style="width:${ps.pct}%"></i></span><small>${ps.st?(ps.st<3?'다음 모습까지':'다 크기까지'):'알이 깨지기까지'} 🍖 ${ps.need}개</small>`}
+  ${gain?`<span class="plus1" style="top:40%;left:62%">+${gain} 💖</span>`:''}
+  </div>
+  <div class="row">${ps.grown?'<button id="move" class="gold" style="font-size:20px">🏡 친구 마을로 보내고<br>새 알 받기</button>':`<button id="one" class="gold" style="font-size:22px" ${f?'':'disabled'}>🍖 먹이 주기 (${f})</button>${f>=3?'<button id="all">🍖 많이 주기</button>':''}`}</div>
+  <p class="q" style="font-size:16px">⭐ 별 1개 = 🍖 먹이 1개 · 게임을 하면 먹이가 생겨요</p>
+  ${P.friends.length?`<p class="q" style="font-size:18px">🏡 친구 마을 (${P.friends.length})</p><div class="village">${P.friends.map(k=>`<span>${art(grownArt(k))}</span>`).join('')}</div>`:''}`);
+  const pe=app.querySelector('#pe');
+  pe.onclick=()=>{pe.classList.remove('wiggle','munch','grow');void pe.offsetWidth;pe.classList.add('wiggle');
+    say(ps.grown?'고마워요! 나 다 컸어요':ps.st?pick(['간지러워요!','또 놀자!','배고파요, 먹이 주세요','사랑해요!']):pick(['톡톡, 알 속에서 소리가 나요','무엇이 나올까요?']))};
+  const give=n=>{
+    const r=feed(n);if(!r)return;
+    const now=petStage();
+    if(r==='up'){
+      petPage('grow');boom(3);confetti(40);fanfare();
+      say(now.grown?`다 컸어요! ${now.name}, 최고!`:now.st===1?`알이 깨졌어요! 안녕, ${now.name}!`:`쑥쑥 자랐어요! 짜잔, ${now.name}!`);
+    }else{petPage('munch',n);beep(true);say(pick(['냠냠','맛있어요!','냠냠 쩝쩝','고마워요!']))}
+    if(celDue())later(()=>celebrate(()=>petPage()),r==='up'?2600:1200);
+  };
+  if(ps.grown)tap2(app.querySelector('#move'),'친구 마을로 보내고 새 알 받기',()=>{
+    P.friends.push(P.pet.k);
+    let k=P.pet.k;for(let t=0;t<PETS.length;t++){k=(k+1)%PETS.length;if(!P.friends.includes(k))break}
+    P.pet={k,e:0};savePlay();
+    petPage('grow');boom(2);fanfare();say('친구 마을로 이사했어요! 새 알이 생겼어요. 무엇이 나올까요?');
+  });
+  else{
+    app.querySelector('#one').onclick=()=>give(1);
+    const all=app.querySelector('#all');if(all)all.onclick=()=>give(ps.need);
+  }
+  if(!fx)say(ps.grown?`${ps.name}, 다 컸어요! 친구 마을로 보내 주세요`:f?`${ps.name}에게 먹이를 줄 수 있어요. 먹이 주기를 눌러요`:'별을 모으면 먹이가 생겨요. 게임을 하고 다시 와요');
+}
+
+/* ───────── 모험 지도: 섬을 깨면 다음 섬이 저절로 이어진다 ───────── */
+const X=[24,60,80,50,20,56],TOP=96,ROW=70;
+function islandAt(n){const W=WORLDS[Math.floor(n/6)%WORLDS.length];return{W,k:W.keys[n%6]}}
+function showMap(o={}){
+  run++;hush();flow=null;
+  const isl=P.island,p=isl%6,{W,k}=islandAt(isl),T=k==='T',label=T?'보물섬':G[k].n;
+  const from=o.walk&&p>0?p-1:p,H=TOP+ROW*5+56,y=j=>TOP+ROW*j;
+  page(`🗺️ ${W.n}`,`<p class="q" style="font-size:18px">${isl+1}번째 섬 · ${T?'🧰 보물상자가 있어요':label}</p>
+  <div class="world" style="height:${H}px;background:${W.bg}">
+  <svg viewBox="0 0 100 ${H}" preserveAspectRatio="none"><polyline points="${X.map((x,j)=>`${x},${y(j)}`).join(' ')}" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="3 9" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
+  ${W.keys.map((kk,j)=>`<div class="isl${j<p?' done':''}${j===p?' cur':''}" style="left:${X[j]}%;top:${y(j)}px">${kk==='T'?'🧰':G[kk].e}</div>`).join('')}
+  <div class="token" id="tok" style="left:${X[from]}%;top:${y(from)}px">${art(petStage().e)}</div>
+  </div>
+  <div class="row"><button id="go" class="gold gobtn">${T?'🧰 보물상자 열기':'▶ 출발!'}</button></div>`);
+  const go=app.querySelector('#go'),tok=app.querySelector('#tok');
+  go.onclick=mapGo;app.querySelector('.isl.cur').onclick=mapGo;
+  if(from!==p)later(()=>{tok.style.left=X[p]+'%';tok.style.top=y(p)+'px'},120);
+  const name=`${isl+1}번째 섬, ${T?'보물섬이에요. 보물상자를 열어 보세요':label}`;
+  if(o.walk&&p===0&&isl>0){boom(3);fanfare();say(`새 섬나라에 도착했어요! ${W.n}. ${name}`)}
+  else say(o.walk?`다음 섬으로 왔어요! ${name}`:`${name}! 출발을 눌러요`);
+  if(o.auto){
+    const base=go.textContent;let c=3;
+    const tick=()=>{if(c===0)return mapGo();go.textContent=`${base} ${c}`;c--;later(tick,1000)};
+    later(tick,2200);
+  }
+}
+function mapGo(){
+  const {k}=islandAt(P.island);
+  if(k==='T')return openBox('treasure',()=>{
+    P.island++;savePlay();ev('island',1);
+    if(celDue())celebrate(()=>showMap({walk:true}));else showMap({walk:true,auto:true});
+  });
+  openGame(k);flow='map';
+}
+
+/* ───────── 오늘의 미션 화면 ───────── */
+function goMission(m){
+  if(m.go==='tab0'||m.go==='tab2'){tab=+m.go[3];return home()}
+  if(m.go==='minus')return minusMenu();
+  if(m.go==='map')return showMap();
+  if(m.go==='pet')return petPage();
+  if(G[m.go])return openGame(m.go);
+  home();
+}
+function missionPage(){
+  run++;hush();flow=null;ensureDay();
+  const D=P.day;
+  page('🎯 오늘의 미션',`<div class="mis">${D.ms.map((m,j)=>{const ok=m.n>=m.t;return`<button data-m="${j}" class="${ok?'ok':''}"><i>${ok?'✅':m.icon}</i><span>${m.label}${m.t>1?`<small>${m.n} / ${m.t}</small>`:''}</span><b>${ok?'완료!':'하러 가기 ▶'}</b></button>`}).join('')}</div>
+  <p class="q" style="font-size:17px;margin-top:18px">${D.done?'🏆 오늘 미션을 다 했어요! 내일 새 미션이 나와요':'✨ 3개를 다 하면 반짝 스티커를 받아요'}</p>`);
+  app.querySelectorAll('[data-m]').forEach(b=>{const m=D.ms[+b.dataset.m];
+    if(m.n>=m.t)b.onclick=()=>say(m.label+'. 완료했어요!');else tap2(b,m.label,()=>goMission(m))});
+  say(D.done?'오늘 미션을 다 했어요. 정말 잘했어요!':`오늘의 미션이에요. ${D.ms.map((m,j)=>`${['하나','둘','셋'][j]}, ${m.label}${m.n>=m.t?', 완료':''}.`).join(' ')}`);
 }
 
 /* ───────── 어른용 확인 화면 (길게 누른 뒤 곱셈 문제) ───────── */
@@ -562,11 +901,12 @@ function parentPage(){
   const weakWords=ALL.filter(w=>w[1] in score&&level(w)<3);
   const total=Object.entries(stats).reduce((a,[k,s])=>G[k]&&!G[k].nostat?[a[0]+(s.n||0),a[1]+(s.ok||0)]:a,[0,0]);
   page('👪 어른용 기록',`<div class="parent">
-  <div class="sum"><div>⭐ ${stars}<small>모은 별</small></div><div>🧸 ${stickers.length}<small>붙인 스티커${unclaimed()?` (받을 것 ${unclaimed()}개)`:''}</small></div><div>${total[0]}<small>푼 문제</small></div><div>${pct(total[1],total[0])}<small>한 번에 맞힘</small></div></div>
+  <div class="sum"><div>⭐ ${stars}<small>모은 별</small></div><div>🧸 ${stickers.length}<small>붙인 스티커${unclaimed()?` (받을 것 ${unclaimed()}개)`:''}</small></div><div>${total[0]}<small>푼 문제</small></div><div>${pct(total[1],total[0])}<small>한 번에 맞힘</small></div><div>🗺️ ${P.island}<small>깬 모험 섬</small></div><div>🐾 ${P.friends.length}<small>다 키운 친구</small></div></div>
+  <h2>오늘의 미션 (${P.day?P.day.ms.filter(m=>m.n>=m.t).length:0} / 3)</h2><ul>${(P.day?P.day.ms:[]).map(m=>`<li>${m.n>=m.t?'✅':'⬜'} ${m.label}${m.t>1?` (${m.n}/${m.t})`:''}</li>`).join('')}</ul>
   <h2>자주 틀린 문제</h2>${wrong.length?`<ul>${wrong.map(({k,id,e})=>`<li>${id}<small>${G[k].n} · ${e.c}번 틀림${k==='words'?'':e.due>0&&e.p!=null?' · 다시 내는 중':' · 그 뒤로 두 번 맞힘'}</small></li>`).join('')}</ul>`:'<ul><li>아직 틀린 문제가 없어요</li></ul>'}
   ${TABS.map(tabRows).join('')}
   <h2>아직 덜 익힌 영어 단어</h2>${weakWords.length?`<div class="chips">${weakWords.map(w=>`<span>${w[0]} ${w[1]} · ${w[2]}</span>`).join('')}</div>`:'<ul><li>배운 단어 중 덜 익힌 단어가 없어요</li></ul>'}
-  <p class="note">※ ‘한 번에 맞힘’은 처음 고른 답이 정답인 비율입니다.<br>※ 틀린 문제는 다음 판에 다시 나오고, 두 번 맞히면 그만 나옵니다. 빼기는 「빼기 → 틀린 문제」에서 모아 풀 수 있어요.<br>※ 기록은 이 기기(브라우저)에만 저장되고, 이번 업데이트부터 쌓입니다.</p>
+  <p class="note">※ ‘한 번에 맞힘’은 처음 고른 답이 정답인 비율입니다.<br>※ 틀린 문제는 다음 판에 다시 나오고, 두 번 맞히면 그만 나옵니다. 빼기는 「빼기 → 틀린 문제」에서 모아 풀 수 있어요.<br>※ 첫 화면 버튼은 한 번 누르면 이름을 소리로 읽어 주고, 한 번 더 누르면 시작합니다.<br>※ 별 1개가 친구 먹이 1개가 되고, 별 10개마다 스티커 1장을 받습니다(별은 줄지 않습니다).<br>※ 기록은 이 기기(브라우저)에만 저장되고, 이번 업데이트부터 쌓입니다.</p>
   </div>`);
 }
 
@@ -594,16 +934,16 @@ const G={
   wreview:{n:'단어 복습',e:'🔁',go:review},
   wbook:{n:'내 단어장',e:'📒',go:wordBook},
   words:{n:'영어 단어 확인'},
-  letter:{n:'Listen ABC',e:'👂',round:quizRoundWithId('letter')},
+  letter:{n:'Listen ABC',sp:'알파벳 듣고 찾기',e:'👂',round:quizRoundWithId('letter')},
   phonics:{n:'첫 글자 찾기',e:'🐱',round:quizRoundWithId('phonics')},
   vocab:{n:'단어와 그림',e:'🖼️',round:quizRoundWithId('vocab')},
-  memory:{n:'Aa 짝 맞추기',e:'🃏',go:memoryGame,nostat:1},
-  traceEn:{n:'ABC 쓰기',e:'✏️',round:traceRound('traceEn'),nostat:1},
+  memory:{n:'Aa 짝 맞추기',sp:'큰 글자 작은 글자 짝 맞추기',e:'🃏',go:memoryGame,nostat:1},
+  traceEn:{n:'ABC 쓰기',sp:'알파벳 쓰기',e:'✏️',round:traceRound('traceEn'),nostat:1},
 };
 const TABS=[
   {name:'한글',c:'#ef6f6c',games:['cons','first','make','word','read','traceKo']},
   {name:'수학',c:'#3f8efc',games:['count','more','split','plus','minus','pattern','traceNum']},
-  {name:'English',c:'#2fae74',games:['wlearn','wreview','wbook','letter','phonics','vocab','memory','traceEn']},
+  {name:'English',sp:'영어',c:'#2fae74',games:['wlearn','wreview','wbook','letter','phonics','vocab','memory','traceEn']},
 ];
 function openGame(k){
   const g=G[k];
@@ -616,20 +956,32 @@ function openGame(k){
 function paint(){document.documentElement.style.setProperty('--c',TABS[tab].c)}
 let holdT;
 function home(){
-  run++;hush();paint();
-  const left=unclaimed();
+  run++;hush();paint();flow=null;armed=null;
+  if(celDue())return celebrate(home);
+  const left=unclaimed(),D=P.day,ps=petStage(),f=food(),hungry=P.fd!==today();
   app.innerHTML=`<header><h1>🌈 꼬마 배움 놀이터</h1><button class="stars" id="stk" aria-label="스티커판">⭐ ${stars}${left?`<span class="dot">🎁${left}</span>`:''}</button></header>
+  <div class="hub">
+    <button id="pet" class="petcard"><span class="pe">${art(ps.e)}</span><span><b>${ps.name}</b>${ps.grown?'<small class="hungry">다 컸어요! 🎉</small>':`<span class="meter"><i style="width:${ps.pct}%"></i></span><small class="${hungry&&f?'hungry':''}">🍖 ${f}${hungry&&f?' 배고파요!':''}</small>`}</span></button>
+    <button id="mis"><b>🎯 오늘의 미션</b><span class="ticks">${D.ms.map(m=>m.n>=m.t?'✅':'⬜').join('')}</span>${D.done?'<small>🏆 다 했어요!</small>':''}</button>
+  </div>
+  <button id="map" class="mapbtn">🗺️ 모험 떠나기<small>${P.island+1}번째 섬</small></button>
   <div class="next"><span>🧸 스티커까지 ⭐${STEP-stars%STEP}</span><span class="meter"><i style="width:${stars%STEP*10}%"></i></span></div>
   <nav class="tabs">${TABS.map((t,i)=>`<button data-tab="${i}" style="--c:${t.c}" aria-selected="${i===tab}">${t.name}</button>`).join('')}</nav>
   <div class="menu">${TABS[tab].games.map(k=>`<button data-game="${k}"><i>${G[k].e}</i>${G[k].n}${G[k].sub?`<small>${G[k].sub.length}가지</small>`:''}</button>`).join('')}</div>
+  <p class="tip">👆 한 번 누르면 이름을 읽어 주고, 한 번 더 누르면 시작해요</p>
   <div class="opt"><button id="lv">난이도: ${hard?'도전 🔥':'기본 🌱'}</button><button id="stk2">🧸 스티커판</button></div>
   <div class="opt"><button id="par" class="par">👪 어른용 (길게 누르기)</button></div>`;
-  app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=+b.dataset.tab;home()});
-  app.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>openGame(b.dataset.game));
-  app.querySelector('#lv').onclick=()=>{hard=!hard;store.set('kid-hard',hard);home()};
-  app.querySelector('#stk').onclick=app.querySelector('#stk2').onclick=()=>stickerBoard();
+  const $=q=>app.querySelector(q);
+  app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=+b.dataset.tab;home();say(TABS[tab].sp||TABS[tab].name)});
+  app.querySelectorAll('[data-game]').forEach(b=>{const g=G[b.dataset.game];tap2(b,g.sp||g.n,()=>openGame(b.dataset.game))});
+  tap2($('#pet'),ps.grown?`${ps.name}, 다 컸어요`:`${ps.name}에게 먹이 주기`,()=>petPage());
+  tap2($('#mis'),D.done?'오늘의 미션, 다 했어요':'오늘의 미션',missionPage);
+  tap2($('#map'),'모험 떠나기',()=>showMap());
+  tap2($('#lv'),`난이도 바꾸기. 지금은 ${hard?'도전':'기본'}`,()=>{hard=!hard;store.set('kid-hard',hard);home();say(hard?'도전':'기본')});
+  tap2($('#stk'),'스티커판',()=>stickerBoard());
+  tap2($('#stk2'),'스티커판',()=>stickerBoard());
   /* 아이가 실수로 들어가지 않도록 1.5초 길게 눌러야 열린다 */
-  const par=app.querySelector('#par');
+  const par=$('#par');
   const stop=()=>{clearTimeout(holdT);par.classList.remove('hold')};
   par.addEventListener('pointerdown',e=>{e.preventDefault();par.classList.add('hold');clearTimeout(holdT);holdT=setTimeout(()=>{stop();parentGate()},1500)});
   ['pointerup','pointerleave','pointercancel'].forEach(t=>par.addEventListener(t,stop));
