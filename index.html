@@ -16,10 +16,10 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 input{user-select:text;-webkit-user-select:text}
-body{font-family:"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;background:#fff8ec;color:#3b2f2a;min-height:100vh;padding:env(safe-area-inset-top) 12px calc(40px + env(safe-area-inset-bottom))}
+body{font-family:"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;background:linear-gradient(180deg,#dff4ff 0%,#fff6e5 38%,#fff8ec 100%) fixed;color:#3b2f2a;min-height:100vh;padding:env(safe-area-inset-top) 12px calc(40px + env(safe-area-inset-bottom))}
 main{max-width:640px;margin:0 auto}
 header{display:flex;justify-content:space-between;align-items:center;padding:14px 2px;gap:8px}
-h1{font-size:22px}
+h1{font-size:22px;background:linear-gradient(90deg,#ef6f6c,#ffb020,#4cc38a,#3f8efc,#8b7ad6);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:-.5px}
 button{font:inherit;color:inherit;border:0;cursor:pointer;background:#fff;border-radius:22px;box-shadow:0 5px 0 #e7d9c2;touch-action:manipulation}
 button:active{transform:translateY(3px);box-shadow:0 2px 0 #e7d9c2}
 button:disabled{opacity:.3}
@@ -204,9 +204,35 @@ canvas{width:100%;max-width:420px;aspect-ratio:1;background:#fff;border-radius:2
 @keyframes fall{to{transform:translateY(116vh) rotate(540deg)}}
 .fx .bm{position:absolute;font-size:28px;animation:bm 1s ease-out forwards}
 @keyframes bm{to{transform:translate(var(--dx),var(--dy)) scale(.4);opacity:0}}
+/* ───── 생동감: 하늘 장식·등장·통통 (가볍게, 문제 화면은 차분하게) ───── */
+.sky{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:-1;overflow:hidden}
+.sky i{position:absolute;left:-80px;font-style:normal;font-size:52px;opacity:.55;animation:drift linear infinite;will-change:transform}
+.sky b{position:absolute;font-size:18px;opacity:.5;animation:twinkle 3.2s ease-in-out infinite}
+@keyframes drift{from{transform:translateX(0)}to{transform:translateX(calc(100vw + 160px))}}
+@keyframes twinkle{0%,100%{opacity:.15;transform:scale(.8)}50%{opacity:.7;transform:scale(1.15)}}
+#app>*{animation:rise .32s ease-out both}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+.menu button{animation:rise .4s ease-out both;background:linear-gradient(180deg,#fff 55%,var(--cl,#fff));transition:transform .12s}
+.menu button:nth-child(2){animation-delay:.04s}.menu button:nth-child(3){animation-delay:.08s}.menu button:nth-child(4){animation-delay:.12s}.menu button:nth-child(5){animation-delay:.16s}.menu button:nth-child(6){animation-delay:.2s}.menu button:nth-child(7){animation-delay:.24s}.menu button:nth-child(8){animation-delay:.28s}
+.menu button.armed i,.menu button:active i{animation:hop .5s}
+@keyframes hop{30%{transform:translateY(-10px) scale(1.1)}60%{transform:translateY(0) scale(.95)}}
+.tabs button{display:flex;align-items:center;justify-content:center;gap:6px}
+.tic{font-size:20px}
+.petcard .pe{display:inline-block;animation:bob 2.2s ease-in-out infinite}
+.mapbtn{background:linear-gradient(100deg,#3fbf86,#4cc38a 40%,#7fe0b0 50%,#4cc38a 60%,#3fbf86);background-size:250% 100%;animation:shine 4s linear infinite}
+@keyframes shine{from{background-position:100% 0}to{background-position:-150% 0}}
+#mis:not(:has(.ticks + small:not(.hungry))){box-shadow:0 5px 0 #e7d9c2,0 0 0 3px rgba(255,176,32,.35)}
+.dance{display:inline-block;margin-right:6px;animation:dance .9s ease-in-out 2}
+@keyframes dance{25%{transform:rotate(-14deg) translateY(-6px)}50%{transform:rotate(0) translateY(0)}75%{transform:rotate(14deg) translateY(-6px)}}
+.choices button{transition:transform .12s}
+.choices button.ok{animation:pop .45s}
+.board{box-shadow:0 6px 18px rgba(120,90,40,.08)}
+button:active{transform:translateY(3px) scale(.98)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
+<div class="sky" aria-hidden="true"><i style="top:6%;animation-duration:70s">☁️</i><i style="top:22%;animation-duration:95s;animation-delay:-40s;font-size:40px">☁️</i><i style="top:48%;animation-duration:120s;animation-delay:-80s;font-size:34px">☁️</i><b style="top:12%;left:8%">✨</b><b style="top:34%;right:6%;animation-delay:-1.2s">⭐</b><b style="top:70%;left:5%;animation-delay:-2.1s">✨</b></div>
 <main id="app"></main>
 <script>
 "use strict";
@@ -279,20 +305,20 @@ function say(text,lang='ko-KR',keep){
   speechSynthesis.speak(u);
 }
 let ac;
-function tone(fs,step=.09,len=.18,vol=.12){
+function tone(fs,step=.09,len=.18,vol=.12,type='triangle'){
   try{
     ac=ac||new(window.AudioContext||window.webkitAudioContext)();
     if(ac.state==='suspended')ac.resume();
     fs.forEach((f,i)=>{
       const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*step;
-      o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);
+      o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.015);g.gain.exponentialRampToValueAtTime(.001,t+len);
       o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len+.02);
     });
   }catch(e){}
 }
-const beep=good=>tone(good?[660,880,1100]:[240]);
-const fanfare=()=>tone([523,659,784,1047,1319],.12,.3);
-const blip=()=>tone([880],.05,.08,.06);
+const beep=good=>good?tone([784,988,1175,1568],.07,.22,.13):tone([330,247],.12,.22,.09,'sine');
+const fanfare=()=>{tone([523,659,784,1047,1319],.11,.32,.12);tone([262,330,392,523],.22,.5,.06,'sine')};
+const blip=()=>tone([1047],.05,.07,.05,'sine');
 
 /* ───────── 깜짝 효과: 꽃가루·폭죽·알림 ───────── */
 function fx(cls,n,place){
@@ -541,7 +567,8 @@ function answers(list,ans,onRight,onWrong){
 function win(i,next,done,text,lang,clean){
   const got=giveStars(starFor(clean));beep(true);
   const st=streakHit(clean);
-  app.querySelector('#msg').textContent=(st||(clean?pick(['참 잘했어요! 🎉','딩동댕! ⭐','최고예요! 👍','멋져요! 💖']):'맞았어요! 다음엔 한 번에 맞혀 봐요 💪'))+(got?` +⭐${got}`:'');
+  const m=app.querySelector('#msg');m.textContent=(st||(clean?pick(['참 잘했어요! 🎉','딩동댕! ⭐','최고예요! 👍','멋져요! 💖']):'맞았어요! 다음엔 한 번에 맞혀 봐요 💪'))+(got?` +⭐${got}`:'');
+  if(clean){const d=document.createElement('span');d.className='dance';d.innerHTML=art(petStage().e);m.prepend(d)}
   if(text)say(text,lang);
   if(st)say(st,'ko-KR',!!text);
   later(()=>i+1<curTotal?next(i+1):done(),st?2400:1400);
@@ -1267,9 +1294,9 @@ const G={
   traceEn:{n:'ABC 쓰기',sp:'알파벳 쓰기',e:'✏️',round:traceRound('traceEn'),nostat:1},
 };
 const TABS=[
-  {name:'한글',c:'#ef6f6c',games:['cons','first','make','word','read','traceKo']},
-  {name:'수학',c:'#3f8efc',games:['count','more','split','plus','minus','times','pattern','traceNum']},
-  {name:'English',sp:'영어',c:'#2fae74',games:['wlearn','wreview','wbook','letter','phonics','vocab','memory','traceEn']},
+  {name:'한글',ic:'🔤',cl:'#ffe7e6',c:'#ef6f6c',games:['cons','first','make','word','read','traceKo']},
+  {name:'수학',ic:'🔢',cl:'#e3eeff',c:'#3f8efc',games:['count','more','split','plus','minus','times','pattern','traceNum']},
+  {name:'English',ic:'🔠',cl:'#e0f6ea',sp:'영어',c:'#2fae74',games:['wlearn','wreview','wbook','letter','phonics','vocab','memory','traceEn']},
 ];
 function openGame(k){
   const g=G[k];
@@ -1279,7 +1306,7 @@ function openGame(k){
 }
 
 /* ───────── 첫 화면 ───────── */
-function paint(){document.documentElement.style.setProperty('--c',TABS[tab].c)}
+function paint(){const r=document.documentElement.style;r.setProperty('--c',TABS[tab].c);r.setProperty('--cl',TABS[tab].cl)}
 let holdT;
 function home(){
   run++;hush();paint();flow=null;armed=null;boostNow=false;
@@ -1292,7 +1319,7 @@ function home(){
   </div>
   <button id="map" class="mapbtn">🗺️ 모험 떠나기<small>${P.island+1}번째 섬</small></button>
   <div class="next"><span>🧸 스티커까지 ⭐${STEP-stars%STEP}</span><span class="meter"><i style="width:${stars%STEP*10}%"></i></span></div>
-  <nav class="tabs">${TABS.map((t,i)=>`<button data-tab="${i}" style="--c:${t.c}" aria-selected="${i===tab}">${t.name}</button>`).join('')}</nav>
+  <nav class="tabs">${TABS.map((t,i)=>`<button data-tab="${i}" style="--c:${t.c}" aria-selected="${i===tab}"><span class="tic">${t.ic}</span>${t.name}</button>`).join('')}</nav>
   <div class="menu">${TABS[tab].games.map(k=>{const mk=k==='wlearn'?'words':k,on=G[k].sub?G[k].sub.some(missionOpen):missionOpen(mk);return`<button data-game="${k}" class="${on?'mis-on':''}"><i>${G[k].e}</i>${G[k].n}${G[k].sub?`<small>${G[k].sub.length}가지</small>`:''}${on?'<span class="mbadge">🎯 ⭐×2</span>':''}</button>`}).join('')}</div>
   <p class="tip">👆 한 번 누르면 이름을 읽어 주고, 한 번 더 누르면 시작해요</p>
   <div class="opt"><button id="lv">난이도: ${hard?'도전 🔥':'기본 🌱'}</button><button id="stk2">🧸 스티커판</button></div>
