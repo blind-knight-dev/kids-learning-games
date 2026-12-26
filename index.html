@@ -126,6 +126,11 @@ canvas{width:100%;max-width:420px;aspect-ratio:1;background:#fff;border-radius:2
 .tlines small{display:block;font-size:14px;font-weight:700;opacity:.65}
 .tlines button.ok{background:#e6f8ea}
 .dpill{color:#fff;border-radius:99px;padding:1px 7px;font-size:12px!important}
+.rest{animation:bob 2.4s ease-in-out infinite}
+.sum2{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.sum2 div{background:#fff;border-radius:16px;padding:10px 4px;font-size:24px;font-weight:800}
+.sum2 small{display:block;font-size:12px;font-weight:700;opacity:.7}
+.sel{font-size:17px;padding:8px;border:3px solid #e7d9c2;border-radius:12px;font-family:inherit;margin:0 4px}
 .boost{display:inline-block;margin-left:8px;background:#ffb020;color:#fff;font-size:13px;font-weight:800;letter-spacing:0;padding:2px 8px;border-radius:99px;vertical-align:middle}
 .menu button.mis-on{position:relative;background:#fff8e1}
 .mbadge{position:absolute;top:6px;right:6px;background:#ffb020;color:#fff;font-size:12px;font-weight:800;padding:2px 7px;border-radius:99px}
@@ -247,7 +252,7 @@ const K=k=>TEST&&k.startsWith('kid-')?'kid-test-'+k.slice(4):k;
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(K(k)))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(K(k),JSON.stringify(v))}catch(e){}}};
 function setProfile(v){try{if(v)localStorage.setItem('kid-profile',v);else localStorage.removeItem('kid-profile')}catch(e){}location.reload()}
 /* 저장 키: kid-stars·kid-hard·kid-words(기존), kid-stats·kid-stickers(새로 추가) */
-let stars=+store.get('kid-stars',0)||0, hard=!!store.get('kid-hard',false), tab=0;
+let stars=+store.get('kid-stars',0)||0, hardPref=!!store.get('kid-hard',false), hard=hardPref, lvNow=2, tab=0; /* hardPref: 어른이 고른 '도전'(항상 어려움). 그 밖엔 게임별 단계(1 쉬움·2 보통·3 어려움)가 자동으로 바뀐다 */
 let stickers=store.get('kid-stickers',[]);if(!Array.isArray(stickers))stickers=[];
 let stats=store.get('kid-stats',{});if(!stats||typeof stats!=='object'||Array.isArray(stats))stats={};
 let score=store.get('kid-words',{});if(!score||typeof score!=='object')score={};
@@ -257,7 +262,7 @@ const range=(a,b)=>a+rnd(b-a+1);
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 const pick=a=>a[rnd(a.length)];
 /* answer 포함 n개의 보기 */
-const options=(ans,pool,n=5)=>shuffle([ans,...shuffle([...new Set(pool)].filter(x=>x!==ans)).slice(0,n-1)]);
+const options=(ans,pool,n=lvNow<=1?3:5)=>shuffle([ans,...shuffle([...new Set(pool)].filter(x=>x!==ans)).slice(0,n-1)]);
 const nums=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
 const near=n=>options(n,nums(Math.max(0,n-3),n+3+Math.max(0,3-n))); /* 정답 ±3 안에서 4개 */
 const many=(e,n)=>Array(n).fill(e).join(' ');
@@ -369,7 +374,7 @@ const ABC='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 /* 헷갈리기 쉬운 글자끼리(모양·소리) 먼저 보기로 쓴다 */
 const LOOK=['BDPR','CGOQ','EFHT','MNWV','IJLT','UVY','KXZ','SZ','AH','bdpq','ceo','mnu','hnr','ijl','vwy'];
 const simPool=(a,all)=>{const g=LOOK.filter(x=>x.includes(a)).join('').split('').filter(x=>x!==a&&all.includes(x));return[...new Set([...shuffle(g).slice(0,3),...shuffle(all)])]};
-const sim5=(a,all)=>shuffle([a,...simPool(a,all).filter(x=>x!==a).slice(0,4)]);
+const sim5=(a,all)=>shuffle([a,...simPool(a,all).filter(x=>x!==a).slice(0,lvNow<=1?2:4)]);
 const PHON={A:['🍎','apple'],B:['🐻','bear'],C:['🐱','cat'],D:['🐶','dog'],E:['🥚','egg'],F:['🐟','fish'],G:['🍇','grapes'],H:['🎩','hat'],I:['🍦','ice cream'],J:['🧃','juice'],K:['🪁','kite'],L:['🦁','lion'],M:['🌙','moon'],N:['👃','nose'],O:['🐙','octopus'],P:['🐷','pig'],Q:['👸','queen'],R:['🐰','rabbit'],S:['☀️','sun'],T:['🐯','tiger'],U:['☂️','umbrella'],V:['🎻','violin'],W:['🐳','whale'],Y:['🪀','yo-yo'],Z:['🦓','zebra']};
 const VOCAB=[['🐶','dog'],['🐱','cat'],['🐘','elephant'],['🐵','monkey'],['🐰','rabbit'],['🍎','apple'],['🍌','banana'],['🍓','strawberry'],['🥛','milk'],['🍞','bread'],['🚗','car'],['🚌','bus'],['✈️','airplane'],['⭐','star'],['🌙','moon'],['🌳','tree'],['🔴','red'],['🔵','blue'],['🟡','yellow'],['🟢','green']];
 const THINGS=['🍎','🍓','⭐','🐟','🎈','🚗','🐥','🍪','🌸','⚽'];
@@ -417,11 +422,11 @@ const art=(a,cls='')=>a.startsWith('img:')?`<img src="${a.slice(4)}" alt="" clas
 
 /* ───────── 모험 지도: 섬나라마다 5개 섬 + 보물섬(T) ───────── */
 const WORLDS=[
-  {n:'🌼 꽃 섬나라',bg:'#d8f3ff',keys:['cons','count','plus','vocab','mtake','T']},
-  {n:'🍓 딸기 섬나라',bg:'#ffe1ea',keys:['first','more','word','letter','hop','T']},
-  {n:'🌊 바다 섬나라',bg:'#cdeeff',keys:['make','split','phonics','read','diff','T']},
-  {n:'🍦 아이스크림 섬나라',bg:'#efe6ff',keys:['cons','pattern','vocab','traceKo','mstory','T']},
-  {n:'🌙 달님 섬나라',bg:'#e3e8ff',keys:['word','tgroup','memory','first','drill','T']},
+  {n:'🌼 꽃 섬나라',bg:'#d8f3ff',keys:['count','cons','mtake','vocab','memory','T']},
+  {n:'🍓 딸기 섬나라',bg:'#ffe1ea',keys:['more','first','hop','letter','word','T']},
+  {n:'🌊 바다 섬나라',bg:'#cdeeff',keys:['plus','make','diff','phonics','tmatch','T']},
+  {n:'🍦 아이스크림 섬나라',bg:'#efe6ff',keys:['pattern','cons','mstory','read','memory','T']},
+  {n:'🌙 달님 섬나라',bg:'#e3e8ff',keys:['count','first','drill','tgroup','word','T']},
 ];
 
 /* ───────── 놀이 기록(kid-play): 친구·모험·오늘의 미션 ───────── */
@@ -455,9 +460,22 @@ function dayLog(ok){const d=dayRec();d.n++;if(ok)d.ok++;saveDays()}
 /* 논 시간: 화면을 누를 때마다, 2분 안에 다시 누르면 그 사이를 논 시간으로 더한다 */
 let lastAct=0;
 document.addEventListener('pointerdown',()=>{const now=Date.now();if(lastAct&&now-lastAct<120000){dayRec().s+=Math.round((now-lastAct)/1000);saveDays()}lastAct=now},true);
+/* ───────── 문제마다 자동 조절: 연달아 2번 틀리면 한 단계 쉽게, 5번 연속 맞히면 한 단계 어렵게 ───────── */
+const LV_NAME=['','쉬움','보통','어려움'];
+const gameLv=k=>{const st=stats[k];const v=st&&+st.lv;return v>=1&&v<=3?v:2};
+function setLevel(k){lvNow=hardPref?3:gameLv(k);hard=hardPref||lvNow>=3}
+function adapt(k,ok){
+  const s=gs(k);s.h=Array.isArray(s.h)?s.h:[];s.h.push(ok?1:0);if(s.h.length>20)s.h.shift(); /* 최근 20문제 */
+  if(hardPref)return;
+  if(ok){s.cr=(s.cr||0)+1;s.cw=0}else{s.cw=(s.cw||0)+1;s.cr=0}
+  const lv=gameLv(k);
+  if(s.cr>=5&&lv<3){s.lv=lv+1;s.cr=0;toast(`⬆️ 잘하네요! 「${G[k].s||G[k].n}」 한 단계 어렵게`)}
+  if(s.cw>=2&&lv>1){s.lv=lv-1;s.cw=0;toast(`🌱 「${G[k].s||G[k].n}」 조금 쉽게 해 볼게요`)}
+}
+const recentAcc=k=>{const h=stats[k]&&stats[k].h;return Array.isArray(h)&&h.length>=5?h.reduce((a,b)=>a+b,0)/h.length:null};
 function logWrong(k,prob){
   if(!G[k]||G[k].nostat)return;
-  const s=gs(k);s.n++;dayLog(false);
+  const s=gs(k);s.n++;dayLog(false);adapt(k,false);
   const e=s.m[prob.id]||(s.m[prob.id]={c:0});
   e.c++;e.t=Date.now();
   if(prob.p!=null){e.due=2;e.p=prob.p} /* 두 번 연속 맞힐 때까지 다시 낸다 */
@@ -467,7 +485,7 @@ function logWrong(k,prob){
 }
 function logRight(k,prob,missed){
   if(missed||!G[k]||G[k].nostat)return;
-  const s=gs(k);s.n++;s.ok++;dayLog(true);
+  const s=gs(k);s.n++;s.ok++;dayLog(true);adapt(k,true);
   const e=s.m[prob.id];
   if(e&&e.due>0&&--e.due===0)delete e.p;
   saveStats();
@@ -480,7 +498,52 @@ function retryP(k,S){
 }
 /* 별 10개마다 1장 + 선물·보물·미션으로 바로 붙인 스티커(bonus) */
 const unclaimed=()=>Math.max(0,Math.floor(stars/STEP)+P.bonus-stickers.length);
-function giveSticker(s){P.bonus++;stickers.push(s);store.set('kid-stickers',stickers);savePlay()}
+function giveSticker(s){P.bonus++;stickers.push(s);store.set('kid-stickers',stickers);savePlay();const d=dayRec();d.sk=(d.sk||0)+1;saveDays()}
+
+/* ───────── 하루 놀이 시간: 기본 30분(테스트 계정은 제한 없음). 25분쯤 예고, 다 쓰면 풀던 판을 끝내고 쉬어 가기 ───────── */
+/* P.limit: 마무리 권유(기본 30분, 계속할 수 있음) · P.lock: 잠금(기본 40분, 어른 확인으로만 오늘 시간 추가). 날짜가 바뀌면 저절로 풀림 */
+if(typeof P.limit!=='number')P.limit=TEST?0:30;
+if(typeof P.lock!=='number')P.lock=TEST?0:40;
+const extNow=()=>P.ext&&P.ext.d===today()?+P.ext.m||0:0;
+const limitNow=()=>P.lock?P.lock+extNow():0;      /* 잠기는 시각(분) */
+const usedSec=()=>(days[today()]||{}).s||0;
+const timeUp=()=>limitNow()>0&&usedSec()>=limitNow()*60;
+const softDue=()=>P.limit>0&&usedSec()>=P.limit*60&&P.softD!==today()&&!timeUp();
+setInterval(()=>{
+  if(!limitNow())return;
+  const left=limitNow()*60-usedSec();
+  if(left<=300&&left>0&&P.warnD!==today()){P.warnD=today();savePlay();toast('⏰ 5분 뒤에 오늘 놀이가 끝나요');say('5분 뒤에 오늘 놀이가 끝나요. 하던 놀이는 끝까지 해요','ko-KR',true)}
+},10000);
+/* 마무리 권유(30분): 친구가 인사하고, 더 놀지 그만할지 고른다 */
+function softScreen(next){
+  run++;hush();flow=null;P.softD=today();savePlay();
+  const ps=petStage(),d=days[today()]||{};
+  app.innerHTML=`<div class="end"><div class="big rest">${art(ps.e)}</div><p class="q" style="font-size:26px">오늘 ${Math.round(usedSec()/60)}분이나 놀았어요!</p><p class="q">오늘 모은 별 ⭐ ${d.st||0}개 · 스티커 🧸 ${d.sk||0}장</p>
+  <p class="q" style="font-size:20px">이제 마무리할까요?</p>
+  <div class="row"><button id="bye" class="gold" style="font-size:22px">🌙 오늘은 그만</button><button id="more" style="font-size:20px">▶ 조금만 더</button></div></div>`;
+  fanfare();confetti(24);
+  say(`오늘 정말 열심히 했어요! 이제 마무리할까요? 조금 더 놀아도 돼요`);
+  tap2(app.querySelector('#bye'),'오늘은 그만',()=>restScreen(true));
+  tap2(app.querySelector('#more'),'조금만 더',next);
+}
+function restScreen(byeByChoice){
+  run++;hush();flow=null;
+  const ps=petStage(),d=days[today()]||{};
+  app.innerHTML=`<div class="end"><div class="big rest">${art(ps.e)}</div><p class="q" style="font-size:28px">오늘 정말 잘했어!</p><p class="q" style="font-size:22px">내일 또 놀자! 👋</p>
+  <div class="sum2"><div>⭐ ${d.st||0}<small>오늘 모은 별</small></div><div>🧸 ${d.sk||0}<small>오늘 받은 스티커</small></div><div>✏️ ${d.n||0}<small>오늘 푼 문제</small></div></div>
+  <p class="q" style="font-size:16px;opacity:.75">${byeByChoice?'스스로 마무리하다니 멋져요!':'오늘 놀이 시간을 다 썼어요.'} 눈도 쉬고 몸도 움직여요 🌙</p>
+  <div class="row"><button id="pet">🐾 친구 보기</button><button id="stk">🧸 스티커판</button></div>
+  <div class="opt"><button id="par" class="par">👪 어른용 (길게 누르기)</button></div></div>`;
+  fanfare();confetti(30);
+  say(`오늘 정말 잘했어! ${ps.st?ps.name+'도':'알도'} 고마워하고 있어요. 내일 또 만나!`);
+  tap2(app.querySelector('#pet'),'친구 보기',()=>petPage());
+  tap2(app.querySelector('#stk'),'스티커판',()=>stickerBoard());
+  if(byeByChoice){P.byeD=today();savePlay()}
+  const par=app.querySelector('#par');let tm;
+  const stop=()=>{clearTimeout(tm);par.classList.remove('hold')};
+  par.addEventListener('pointerdown',e=>{e.preventDefault();par.classList.add('hold');clearTimeout(tm);tm=setTimeout(()=>{stop();parentGate()},1500)});
+  ['pointerup','pointerleave','pointercancel'].forEach(x=>par.addEventListener(x,stop));
+}
 
 /* ───────── 오늘의 미션 3개 ───────── */
 const KO_GAMES=['cons','first','make','word','read','traceKo'];
@@ -492,20 +555,30 @@ function missionWeight(k){
   const st=stats[k]||{},g=G[k]||{};
   const act=g.nostat?(st.f||0)*5:(st.n||0);
   let w=1/Math.pow(1+act,0.9);                 /* 덜 한 게임일수록 크게 */
-  if(!g.nostat&&st.n>=5&&st.ok/st.n<.7)w*=2;   /* 정답률이 낮으면 더 자주 */
+  const ra=recentAcc(k);if(!g.nostat&&ra!=null&&ra<.7)w*=ra<.5?2.5:2;   /* 최근 정답률이 낮으면 더 자주, 오르면 저절로 줄어든다 */
   if(G.minus.sub.includes(k))w*=1.5;          /* 빼기는 어려워해서 꾸준히 */
   if(g.nostat&&/trace/.test(k))w*=.6;          /* 쓰기는 조금 덜 */
   return w;
 }
 function pickWeighted(list){const ws=list.map(missionWeight),sum=ws.reduce((a,b)=>a+b,0);let r=Math.random()*sum;for(let j=0;j<list.length;j++){r-=ws[j];if(r<=0)return list[j]}return list[list.length-1]}
+/* 하루 흐름: 🏃 몸풀기(쉬운 놀이) → 💪 집중(약하거나 덜 한 놀이, 기운 있을 때) → 🎉 마무리(좋아하는 놀이). 과목은 하나씩 */
 function newMissions(){
-  return MIS_POOL.map(pool=>{const k=pickWeighted(pool);
-    if(k==='words')return{type:'game',label:'「단어 배우기」 한 판 하기',keys:['words'],go:'wlearn',icon:'🌱',t:1,n:0};
-    return{type:'game',label:`「${G[k].n}」 한 판 하기`,keys:[k],go:k,icon:G[k].e,t:1,n:0}});
+  const accOf=pool=>{let n=0,ok=0;pool.forEach(k=>{const st=stats[k];if(st&&st.n){n+=st.n;ok+=st.ok}});return n>=10?ok/n:.75};
+  const order=shuffle([0,1,2]).sort((a,b)=>accOf(MIS_POOL[a])-accOf(MIS_POOL[b])); /* 정답률이 가장 낮은 과목이 집중 */
+  const focusS=order[0],[warmS,favS]=shuffle(order.slice(1));
+  const warmPool=MIS_POOL[warmS].filter(k=>(DIFF[k]||1)<=1&&!/trace/.test(k));
+  const warm=pickWeighted(warmPool.length?warmPool:MIS_POOL[warmS]);
+  const focus=pickWeighted(MIS_POOL[focusS]);
+  const act=k=>{const st=stats[k]||{};return(G[k]&&G[k].nostat?(st.f||0)*5:(st.n||0))+(recentAcc(k)||0)*10};
+  const favPool=MIS_POOL[favS].filter(k=>!/trace/.test(k));
+  const fav=favPool.slice().sort((a,b)=>act(b)-act(a))[0]||pickWeighted(MIS_POOL[favS]);
+  const mk=(k,role)=>k==='words'?{type:'game',role,label:`${role} 「단어 배우기」 한 판 하기`,keys:['words'],go:'wlearn',icon:'🌱',t:1,n:0}
+    :{type:'game',role,label:`${role} 「${G[k].n}」 한 판 하기`,keys:[k],go:k,icon:G[k].e,t:1,n:0};
+  return[mk(warm,'🏃 몸풀기'),mk(focus,'💪 집중'),mk(fav,'🎉 마무리')];
 }
 function ensureDay(){
   const fresh=!P.day||P.day.d!==today()||!Array.isArray(P.day.ms);
-  if(fresh||(P.day.v!==2&&!P.day.done)){P.day={d:today(),v:2,ms:newMissions(),done:false,cel:false,other:false};savePlay()}
+  if(fresh||(P.day.v!==3&&!P.day.done)){P.day={d:today(),v:3,ms:newMissions(),done:false,cel:false,other:false};savePlay()}
 }
 /* 아직 안 끝낸 미션 게임이면 보너스(별 2배 + 끝나면 선물상자) */
 const missionOpen=k=>{ensureDay();return P.day.ms.some(m=>m.n<m.t&&m.type==='game'&&m.keys.includes(k))};
@@ -525,7 +598,7 @@ function ev(type,arg){
   if(!D.done&&D.ms.every(m=>m.n>=m.t))D.done=true;
   savePlay();
 }
-function addStars(n=1){stars+=n;store.set('kid-stars',stars);ev('stars',n)}
+function addStars(n=1){stars+=n;store.set('kid-stars',stars);const d=dayRec();d.st=(d.st||0)+n;saveDays();ev('stars',n)}
 
 /* ───────── 연속 정답 보상 ───────── */
 let streak=0;
@@ -585,7 +658,10 @@ function finish(again,key,mkey=key){
   if(map){P.island++;savePlay();ev('island',1)}
   const gift=wasBoost||Math.random()<.25;let stop=false;
   seq([gift&&(n=>openBox('gift',n)),celDue()&&(n=>{stop=true;celebrate(n)})],
-    ()=>map?showMap({walk:true,auto:!stop}):finishScreen(again));
+    ()=>{const go=()=>map?showMap({walk:true,auto:false}):finishScreen(again);
+      if(timeUp())return restScreen();
+      if(softDue())return softScreen(go);
+      map?showMap({walk:true,auto:!stop}):finishScreen(again)});
 }
 function finishScreen(again){
   run++;flow=null;
@@ -642,7 +718,7 @@ function play(key,i=0,S){
   curTotal=S.total;boostNow=!!S.boost;
   let k=key,p=null;
   if(S.queue)({k,p}=S.queue[i]);else p=retryP(k,S);
-  let missed=false,prob=null;curGame=k;
+  let missed=false,prob=null;curGame=k;setLevel(k);
   const again=()=>S.queue?retryMinus():play(key);
   const R={
     used:id=>S.used.has(id),
@@ -840,7 +916,7 @@ function tlearn(dan){
 }
 /* 짝 맞추기: 2×3 ↔ 6 */
 function tmatchGame(){
-  run++;hush();boostNow=missionOpen('tmatch');
+  run++;hush();boostNow=missionOpen('tmatch');setLevel('tmatch');
   const t=tstate(),n=hard?6:4,seen=new Set(),pairs=[];
   for(let g=0;pairs.length<n&&g<200;g++){const a=pick(t.open),b=range(1,9);if(seen.has(a*b))continue;seen.add(a*b);pairs.push([a,b])}
   const deck=shuffle(pairs.flatMap(([a,b])=>[{v:a*b,t:`${a}×${b}`,s:chantQ(a,b)},{v:a*b,t:String(a*b),s:sino(a*b)}]));
@@ -917,7 +993,7 @@ function traceRound(key){return(i,p,R,S)=>{
 
 /* ───────── 알파벳 짝 맞추기 ───────── */
 function memoryGame(){
-  run++;hush();boostNow=missionOpen('memory');
+  run++;hush();boostNow=missionOpen('memory');setLevel('memory');
   const n=hard?6:4;
   const deck=shuffle(shuffle(ABC).slice(0,n).flatMap(a=>[{a,t:a},{a,t:a.toLowerCase()}]));
   app.innerHTML=`<div class="bar"><button id="back">🏠</button><div class="dots title">큰 글자 ↔ 작은 글자</div></div><div class="cards">${deck.map(()=>'<button class="back">?</button>').join('')}</div><div class="msg" id="msg"></div>`;
@@ -966,7 +1042,7 @@ function learn(set,i){
 }
 /* 2단계: 듣고 그림 찾기(0), 그림 보고 단어 찾기(1) */
 function check(list,i,again){
-  run++;if(i===0)boostNow=missionOpen('words');curGame='words';
+  run++;if(i===0)boostNow=missionOpen('words');curGame='words';setLevel('words');
   const [w,type]=list[i];
   const others=shuffle(ALL.filter(x=>x[0]!==w[0]&&x[1]!==w[1])).slice(0,4);
   const opts=shuffle([w,...others]);
@@ -1018,7 +1094,7 @@ function chooseSticker(){
   say('마음에 드는 스티커를 골라요');
   app.querySelectorAll('.choices button').forEach((b,j)=>b.onclick=()=>{
     if(!unclaimed())return stickerBoard();
-    stickers.push(three[j]);store.set('kid-stickers',stickers);beep(true);
+    stickers.push(three[j]);store.set('kid-stickers',stickers);beep(true);{const d=dayRec();d.sk=(d.sk||0)+1;saveDays()}
     stickerBoard(null,stickers.length-1);
   });
 }
@@ -1122,6 +1198,7 @@ function boardDone(d){
 const X=[24,60,80,50,20,56],TOP=96,ROW=70;
 function islandAt(n){const W=WORLDS[Math.floor(n/6)%WORLDS.length];return{W,k:W.keys[n%6]}}
 function showMap(o={}){
+  if(timeUp())return restScreen();
   run++;hush();flow=null;
   const isl=P.island,p=isl%6,{W,k}=islandAt(isl),T=k==='T',label=T?'보물섬':G[k].n;
   const from=o.walk&&p>0?p-1:p,H=TOP+ROW*5+56,y=j=>TOP+ROW*j;
@@ -1166,7 +1243,7 @@ function missionPage(){
   run++;hush();flow=null;ensureDay();
   const D=P.day;
   page('🎯 오늘의 미션',`<div class="mis">${D.ms.map((m,j)=>{const ok=m.n>=m.t;return`<button data-m="${j}" class="${ok?'ok':''}"><i>${ok?'✅':m.icon}</i><span>${m.label}${m.t>1?`<small>${m.n} / ${m.t}</small>`:''}</span><b>${ok?'완료!':'하러 가기 ▶'}</b></button>`}).join('')}</div>
-  <p class="q" style="font-size:17px;margin-top:18px;line-height:1.5">${D.done?'🏆 오늘 미션을 다 했어요! 내일 새 미션이 나와요':`🎯 미션 게임은 별을 2배로 받고, 끝나면 선물상자가 나와요<br>✨ 3개를 다 하면 반짝 스티커${D.other?'':'<br>🏃 다른 게임보다 먼저 다 하면 반짝 스티커 1장 + 먹이 10개 더!'}`}</p>`);
+  <p class="q" style="font-size:17px;margin-top:18px;line-height:1.5">${D.done?'🏆 오늘 미션을 다 했어요! 내일 새 미션이 나와요':`🏃 몸풀기 → 💪 집중 → 🎉 마무리 순서로 해 봐요<br>🎯 미션 게임은 별을 2배로 받고, 끝나면 선물상자가 나와요<br>✨ 3개를 다 하면 반짝 스티커${D.other?'':'<br>🏃 다른 게임보다 먼저 다 하면 반짝 스티커 1장 + 먹이 10개 더!'}`}</p>`);
   app.querySelectorAll('[data-m]').forEach(b=>{const m=D.ms[+b.dataset.m];
     if(m.n>=m.t)b.onclick=()=>say(m.label+'. 완료했어요!');else tap2(b,m.label,()=>goMission(m))});
   say(D.done?'오늘 미션을 다 했어요. 정말 잘했어요!':`오늘의 미션이에요. ${D.ms.map((m,j)=>`${['하나','둘','셋'][j]}, ${m.label}${m.n>=m.t?', 완료':''}.`).join(' ')} 미션 게임을 하면 별을 두 배로 받아요!`);
@@ -1209,7 +1286,7 @@ function parentPage(){
   if(goodOne)tips.push(`「${goodOne.name}」은 ${goodOne.acc}%로 잘하고 있어요. 난이도를 '도전'으로 올려 봐도 좋아요.`);
   const bar=(w,c,h=12)=>`<span class="pbar" style="height:${h}px"><i style="width:${Math.max(w>0?4:0,Math.round(w))}%;background:${c}"></i></span>`;
   const subjHTML=subj.map(x=>`<div class="prow"><div class="ptop"><b>${x.t.name==='English'?'영어':x.t.name}</b><span>푼 문제 ${x.n}${x.f?` · 쓰기/짝맞추기 ${x.f}판`:''}</span></div>${bar(x.act/maxSub*100,x.t.c,14)}<div class="ptop"><small>한 번에 맞힘</small><span style="color:${tone(x.acc)}">${x.acc==null?'-':x.acc+'%'}</span></div></div>`).join('');
-  const gameHTML=played.map(x=>`<div class="prow"><div class="ptop"><b>${x.e} ${x.name}</b><span>${x.ns?`${x.f}판`:`${x.n}문제`} · <span class="dpill" style="background:${x.dw>=2?'#ef6f6c':x.dw>=1.5?'#ffb020':'#4cc38a'}">별×${x.dw}</span></span></div>${bar(x.act/maxAct*100,TABS[x.ti].c)}${x.ns?'':`<div class="ptop"><small>한 번에 맞힘${x.due?` · 다시 낼 문제 ${x.due}개`:''}</small><span class="pill" style="background:${tone(x.acc)}">${x.acc==null?'-':x.acc+'%'}</span></div>`}</div>`).join('');
+  const gameHTML=played.map(x=>`<div class="prow"><div class="ptop"><b>${x.e} ${x.name}</b><span>${x.ns?`${x.f}판`:`${x.n}문제`} · <span class="dpill" style="background:${x.dw>=2?'#ef6f6c':x.dw>=1.5?'#ffb020':'#4cc38a'}">별×${x.dw}</span>${x.ns?'':` · <span class="dpill" style="background:#8b7ad6">${hardPref?'도전':LV_NAME[gameLv(x.k)]}</span>`}</span></div>${bar(x.act/maxAct*100,TABS[x.ti].c)}${x.ns?'':`<div class="ptop"><small>한 번에 맞힘${x.due?` · 다시 낼 문제 ${x.due}개`:''}</small><span class="pill" style="background:${tone(x.acc)}">${x.acc==null?'-':x.acc+'%'}</span></div>`}</div>`).join('');
   const weekHTML=`<div class="week">${wk.map(x=>`<div class="${x.today?'td':''}"><small>${x.n||''}</small><span style="height:${Math.round(x.n/maxDay*90)}px"></span><b>${x.lab}</b><small>${x.dd}일</small><small class="mn">${mins(x.s)}</small></div>`).join('')}</div>`;
   const wrong=Object.entries(stats).flatMap(([k,s])=>G[k]?Object.entries(s.m||{}).map(([id,e])=>({k,id,e})):[])
     .sort((x,y)=>y.e.c-x.e.c||(y.e.t||0)-(x.e.t||0)).slice(0,12);
@@ -1223,6 +1300,12 @@ function parentPage(){
   <h2>🎮 게임별 (많이 한 순서)</h2><div class="pbox">${gameHTML||'<p class="pnote">아직 기록이 없어요</p>'}</div>
   ${idle.length?`<p class="pnote" style="margin-top:8px">아직 안 한 게임</p><div class="chips">${idle.map(x=>`<span>${x.e} ${x.name} · 별×${x.dw}</span>`).join('')}</div>`:''}
   <h2>👤 계정</h2><div class="pbox"><p style="font-weight:800;margin:4px 0">지금 계정: ${TEST?'🔧 테스트 (아이 기록과 따로 저장)':'🧒 학습 (아이 기록)'}</p><div class="row" style="margin-top:8px;justify-content:flex-start"><button id="swp" style="font-size:16px;padding:10px 16px">계정 바꾸기</button>${TEST?'<button id="wipe" style="font-size:16px;padding:10px 16px;color:#c0392b">테스트 기록 모두 지우기</button>':''}</div><p class="pnote">※ 계정은 이 기기 안에서만 나뉩니다. 휴대폰과 아이패드의 기록은 서로 공유되지 않습니다.</p></div>
+  <h2>⏰ 하루 놀이 시간</h2><div class="pbox">
+  <p style="font-weight:800;margin:4px 0">오늘 쓴 시간 약 ${Math.round(usedSec()/60)}분${limitNow()?` · 잠금 ${limitNow()}분${extNow()?` (오늘 ${extNow()}분 추가)`:''}${timeUp()?' · 🔒 지금 잠김':''}`:' · 잠금 없음'}</p>
+  <div class="fix" style="margin-top:8px;flex-wrap:wrap"><label style="font-weight:700">마무리 권유 <select id="lim" class="sel">${[20,25,30,40,0].map(n=>`<option value="${n}" ${n===P.limit?'selected':''}>${n?n+'분':'안 함'}</option>`).join('')}</select></label>
+  <label style="font-weight:700">잠금 <select id="lck" class="sel">${[30,40,50,60,0].map(n=>`<option value="${n}" ${n===P.lock?'selected':''}>${n?n+'분':'안 함'}</option>`).join('')}</select></label><button id="limok">저장</button></div>
+  ${P.lock?'<div class="row" style="justify-content:flex-start"><button id="ext">🔓 오늘만 10분 더 주기</button></div>':''}
+  <p class="pnote" id="limmsg">마무리 권유 시간이 되면 친구가 「이제 마무리할까요?」 하고 물어요(계속할 수 있어요). 잠금 시간 5분 전에 알려 주고, 잠금 시간이 지나면 하던 판을 끝낸 뒤 쉬어 가기 화면만 보여요. 이 화면에서만 시간을 더 줄 수 있고, 날짜가 바뀌면 저절로 풀려요.</p></div>
   <h2>🖼️ 그림판 선물</h2><div class="pbox">
   <p style="font-weight:800;margin:4px 0">${P.board.no}번째 그림판: ${P.board.filled.length} / ${P.board.size}칸 · 키우는 중 ${petStage().name} (먹은 먹이 ${P.pet.e}/${GROWN})</p>
   <div class="fix" style="flex-wrap:wrap;margin-top:8px"><input id="gift" type="text" maxlength="40" placeholder="다 채우면 줄 선물 (예: 공룡 장난감)" value="${esc(P.board.gift)}" style="width:100%;font-size:18px;text-align:left"></div>
@@ -1235,9 +1318,14 @@ function parentPage(){
   <h2>오늘의 미션 (${P.day?P.day.ms.filter(m=>m.n>=m.t).length:0} / 3)</h2><ul>${(P.day?P.day.ms:[]).map(m=>`<li>${m.n>=m.t?'✅':'⬜'} ${m.label}${m.t>1?` (${m.n}/${m.t})`:''}</li>`).join('')}</ul>
   <h2>자주 틀린 문제</h2>${wrong.length?`<ul>${wrong.map(({k,id,e})=>`<li>${id}<small>${G[k].n} · ${e.c}번 틀림${k==='words'?'':e.due>0&&e.p!=null?' · 다시 내는 중':' · 그 뒤로 두 번 맞힘'}</small></li>`).join('')}</ul>`:'<ul><li>아직 틀린 문제가 없어요</li></ul>'}
   <h2>아직 덜 익힌 영어 단어</h2>${weakWords.length?`<div class="chips">${weakWords.map(w=>`<span>${w[0]} ${w[1]} · ${w[2]}</span>`).join('')}</div>`:'<ul><li>배운 단어 중 덜 익힌 단어가 없어요</li></ul>'}
-  <p class="note">※ ‘한 번에 맞힘’은 처음 고른 답이 정답인 비율입니다.<br>※ 틀린 문제는 다음 판에 다시 나오고, 두 번 맞히면 그만 나옵니다. 빼기는 「빼기 → 틀린 문제」에서 모아 풀 수 있어요.<br>※ 첫 화면 버튼은 한 번 누르면 이름을 소리로 읽어 주고, 한 번 더 누르면 시작합니다.<br>※ 별: 한 번에 맞히면 1개(도전 모드 2개) × 게임 난이도 계수, 틀린 뒤 맞히면 0개, 오늘의 미션 게임은 2배. 별 1개가 친구 먹이 1개가 되고, 별 10개마다 스티커 1장을 받습니다(별은 줄지 않습니다).<br>※ 게임별·과목별 기록은 12월 26일부터, 날짜별 기록과 논 시간은 이번 업데이트부터 쌓입니다. 논 시간은 화면을 누른 간격으로 어림한 값입니다.<br>※ 막대 색: 초록 80% 이상 · 주황 60~79% · 빨강 60% 미만.<br>※ 별×숫자는 게임 난이도 계수입니다(쉬움 1 · 보통 1.5 · 어려움 2, 짝 맞추기·읽기·빼기 이야기/식·구구단 식은 2). 10문제 이상 풀었는데 정답률이 50%보다 낮으면 0.5를 더 줍니다. 1.5개처럼 남는 별은 모아 두었다가 1개가 되면 줍니다.<br>※ 기록은 이 기기(브라우저)에만 저장됩니다.</p>
+  <p class="note">※ ‘한 번에 맞힘’은 처음 고른 답이 정답인 비율입니다.<br>※ 틀린 문제는 다음 판에 다시 나오고, 두 번 맞히면 그만 나옵니다. 빼기는 「빼기 → 틀린 문제」에서 모아 풀 수 있어요.<br>※ 첫 화면 버튼은 한 번 누르면 이름을 소리로 읽어 주고, 한 번 더 누르면 시작합니다.<br>※ 별: 한 번에 맞히면 1개(도전 모드 2개) × 게임 난이도 계수, 틀린 뒤 맞히면 0개, 오늘의 미션 게임은 2배. 별 1개가 친구 먹이 1개가 되고, 별 10개마다 스티커 1장을 받습니다(별은 줄지 않습니다).<br>※ 게임별·과목별 기록은 12월 26일부터, 날짜별 기록과 논 시간은 이번 업데이트부터 쌓입니다. 논 시간은 화면을 누른 간격으로 어림한 값입니다.<br>※ 보라색 표시는 게임별 현재 단계(쉬움·보통·어려움)예요. 연달아 2문제를 틀리면 한 단계 쉽게, 5문제 연속 한 번에 맞히면 한 단계 어렵게 저절로 바뀝니다. 「도전」을 켜면 늘 어려움입니다. 쉬움 단계는 보기가 3개예요.<br>※ 막대 색: 초록 80% 이상 · 주황 60~79% · 빨강 60% 미만.<br>※ 별×숫자는 게임 난이도 계수입니다(쉬움 1 · 보통 1.5 · 어려움 2, 짝 맞추기·읽기·빼기 이야기/식·구구단 식은 2). 10문제 이상 풀었는데 정답률이 50%보다 낮으면 0.5를 더 줍니다. 1.5개처럼 남는 별은 모아 두었다가 1개가 되면 줍니다.<br>※ 기록은 이 기기(브라우저)에만 저장됩니다.</p>
   </div>`);
   app.querySelector('#swp').onclick=()=>setProfile(null);
+  app.querySelector('#limok').onclick=()=>{
+    const a=+app.querySelector('#lim').value,b=+app.querySelector('#lck').value;
+    if(a&&b&&a>b)return app.querySelector('#limmsg').textContent='마무리 권유는 잠금보다 짧아야 해요';
+    P.limit=a;P.lock=b;savePlay();parentPage();app.querySelector('#limmsg').textContent=`저장했어요. 마무리 권유 ${a?a+'분':'안 함'} · 잠금 ${b?b+'분':'안 함'}`};
+  const ext=app.querySelector('#ext');if(ext)ext.onclick=()=>{const m=P.ext&&P.ext.d===today()?+P.ext.m||0:0;P.ext={d:today(),m:m+10};P.warnD='';savePlay();parentPage();app.querySelector('#limmsg').textContent=`오늘만 ${P.ext.m}분 늘렸어요`};
   app.querySelector('#gsave').onclick=()=>{
     P.board.gift=app.querySelector('#gift').value.trim().slice(0,40);
     const n=+app.querySelector('#gsize').value;if(n>P.board.filled.length)P.board.size=n;
@@ -1300,6 +1388,7 @@ const TABS=[
   {name:'English',ic:'🔠',cl:'#e0f6ea',sp:'영어',c:'#2fae74',games:['wlearn','wreview','wbook','letter','phonics','vocab','memory','traceEn']},
 ];
 function openGame(k){
+  if(timeUp())return restScreen();
   const g=G[k];
   if(g.sub)return k==='times'?timesMenu():minusMenu();
   if(g.go){run++;return g.go()}
@@ -1312,6 +1401,7 @@ let holdT;
 function home(){
   run++;hush();paint();flow=null;armed=null;boostNow=false;
   if(celDue())return celebrate(home);
+  if(timeUp())return restScreen();
   const left=unclaimed(),D=P.day,ps=petStage(),f=food(),hungry=P.fd!==today();
   app.innerHTML=`<header><h1>🌈 <span class="ttl">꼬마 배움 놀이터</span></h1><button class="stars" id="stk" aria-label="스티커판">⭐ ${stars}${left?`<span class="dot">🎁${left}</span>`:''}</button></header>
   <div class="hub">
@@ -1319,11 +1409,12 @@ function home(){
     <button id="mis"><b>🎯 오늘의 미션</b><span class="ticks">${D.ms.map(m=>m.n>=m.t?'✅':'⬜').join('')}</span>${D.done?'<small>🏆 다 했어요!</small>':'<small class="hungry">먼저 하면 ⭐×2 보너스!</small>'}</button>
   </div>
   <button id="map" class="mapbtn">🗺️ 모험 떠나기<small>${P.island+1}번째 섬</small></button>
+  ${limitNow()?`<div class="next"><span>⏰ 오늘 놀이 ${Math.round(usedSec()/60)}분 / ${limitNow()}분</span><span class="meter"><i style="width:${Math.min(100,usedSec()/(limitNow()*60)*100)}%;background:#8fd3ff"></i></span></div>`:''}
   <div class="next"><span>🧸 스티커까지 ⭐${STEP-stars%STEP}</span><span class="meter"><i style="width:${stars%STEP*10}%"></i></span></div>
   <nav class="tabs">${TABS.map((t,i)=>`<button data-tab="${i}" style="--c:${t.c}" aria-selected="${i===tab}"><span class="tic">${t.ic}</span>${t.name}</button>`).join('')}</nav>
   <div class="menu">${TABS[tab].games.map(k=>{const mk=k==='wlearn'?'words':k,on=G[k].sub?G[k].sub.some(missionOpen):missionOpen(mk);return`<button data-game="${k}" class="${on?'mis-on':''}"><i>${G[k].e}</i>${G[k].n}${G[k].sub?`<small>${G[k].sub.length}가지</small>`:''}${on?'<span class="mbadge">🎯 ⭐×2</span>':''}</button>`}).join('')}</div>
   <p class="tip">👆 한 번 누르면 이름을 읽어 주고, 한 번 더 누르면 시작해요</p>
-  <div class="opt"><button id="lv">난이도: ${hard?'도전 🔥':'기본 🌱'}</button><button id="stk2">🧸 스티커판</button></div>
+  <div class="opt"><button id="lv">난이도: ${hardPref?'도전 🔥':'자동 🌱'}</button><button id="stk2">🧸 스티커판</button></div>
   <div class="opt"><button id="par" class="par">👪 어른용 (길게 누르기)</button></div>`;
   const $=q=>app.querySelector(q);
   app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=+b.dataset.tab;home();say(TABS[tab].sp||TABS[tab].name)});
@@ -1331,7 +1422,7 @@ function home(){
   tap2($('#pet'),ps.grown?`${ps.name}, 다 컸어요`:`${ps.name}에게 먹이 주기`,()=>petPage());
   tap2($('#mis'),D.done?'오늘의 미션, 다 했어요':'오늘의 미션',missionPage);
   tap2($('#map'),'모험 떠나기',()=>showMap());
-  tap2($('#lv'),`난이도 바꾸기. 지금은 ${hard?'도전':'기본'}`,()=>{hard=!hard;store.set('kid-hard',hard);home();say(hard?'도전':'기본')});
+  tap2($('#lv'),`난이도 바꾸기. 지금은 ${hardPref?'도전':'자동'}`,()=>{hardPref=!hardPref;hard=hardPref;store.set('kid-hard',hardPref);home();say(hardPref?'도전':'자동')});
   tap2($('#stk'),'스티커판',()=>stickerBoard());
   tap2($('#stk2'),'스티커판',()=>stickerBoard());
   /* 아이가 실수로 들어가지 않도록 1.5초 길게 눌러야 열린다 */
