@@ -124,6 +124,7 @@ canvas{width:100%;max-width:420px;aspect-ratio:1;background:#fff;border-radius:2
 .tlines b{display:block;font-size:22px}
 .tlines small{display:block;font-size:14px;font-weight:700;opacity:.65}
 .tlines button.ok{background:#e6f8ea}
+.dpill{color:#fff;border-radius:99px;padding:1px 7px;font-size:12px!important}
 .boost{display:inline-block;margin-left:8px;background:#ffb020;color:#fff;font-size:13px;font-weight:800;letter-spacing:0;padding:2px 8px;border-radius:99px;vertical-align:middle}
 .menu button.mis-on{position:relative;background:#fff8e1}
 .mbadge{position:absolute;top:6px;right:6px;background:#ffb020;color:#fff;font-size:12px;font-weight:800;padding:2px 7px;border-radius:99px}
@@ -373,9 +374,18 @@ const PETS=[
   {egg:'🥚',s:[['🐱','아기 고양이'],['🐈','꼬마 고양이'],['🦁','용감한 사자']]},
 ];
 const STAGE=[0,8,25,50], GROWN=80;
-const DAILY=30; /* 하루에 버는 별 어림값(미션 3판 + 보통 2~3판, 한 번에 맞힘 70% 기준) — 그림판 기간 안내용 */
+const DAILY=40; /* 하루에 버는 별 어림값(미션 3판 + 보통 2~3판, 한 번에 맞힘 70%, 난이도 계수 평균 1.4 기준) — 그림판 기간 안내용 */
 /* 별 주는 양: 한 번에 맞히면 1개(도전 모드 2개), 틀린 뒤 맞히면 0개, 미션 게임은 2배 */
-const starFor=clean=>(clean?(hard?2:1):0)*(boostNow?2:1); /* 먹이를 이만큼 먹으면 다음 모습, GROWN이면 다 큼 */
+/* 게임 난이도 계수: 어려운 게임일수록 별을 더 준다 (쉬움 1 · 보통 1.5 · 어려움 2). 여기 한 곳만 고치면 된다 */
+const DIFF={count:1,more:1,plus:1,pattern:1,cons:1,first:1,letter:1,vocab:1,
+  make:1.5,word:1.5,split:1.5,phonics:1.5,mtake:1.5,hop:1.5,diff:1.5,tgroup:1.5,words:1.5,traceKo:1.5,traceNum:1.5,traceEn:1.5,
+  read:2,mstory:2,drill:2,tquiz:2,memory:2,tmatch:2};
+/* 정답률이 50%보다 낮은 게임(10문제 이상)은 +0.5 더 */
+const diffOf=k=>{const b=DIFF[k]||1,st=stats[k],g=G[k]||{};return b+(st&&!g.nostat&&st.n>=10&&st.ok/st.n<.5?.5:0)};
+let curGame=null;
+const starFor=clean=>(clean?(hard?2:1):0)*(boostNow?2:1)*diffOf(curGame);
+/* 1.5개 같은 소수는 모아 두었다가 1개가 차면 준다 */
+function giveStars(x){P.frac=(+P.frac||0)+x;const n=Math.floor(P.frac+1e-9);P.frac=Math.round((P.frac-n)*100)/100;savePlay();if(n)addStars(n);return n} /* 먹이를 이만큼 먹으면 다음 모습, GROWN이면 다 큼 */
 const art=(a,cls='')=>a.startsWith('img:')?`<img src="${a.slice(4)}" alt="" class="${cls}" style="height:1em;vertical-align:middle">`:a;
 
 /* ───────── 모험 지도: 섬나라마다 5개 섬 + 보물섬(T) ───────── */
@@ -529,7 +539,7 @@ function answers(list,ans,onRight,onWrong){
   return bs;
 }
 function win(i,next,done,text,lang,clean){
-  const got=starFor(clean);if(got)addStars(got);beep(true);
+  const got=giveStars(starFor(clean));beep(true);
   const st=streakHit(clean);
   app.querySelector('#msg').textContent=(st||(clean?pick(['참 잘했어요! 🎉','딩동댕! ⭐','최고예요! 👍','멋져요! 💖']):'맞았어요! 다음엔 한 번에 맞혀 봐요 💪'))+(got?` +⭐${got}`:'');
   if(text)say(text,lang);
@@ -604,7 +614,7 @@ function play(key,i=0,S){
   curTotal=S.total;boostNow=!!S.boost;
   let k=key,p=null;
   if(S.queue)({k,p}=S.queue[i]);else p=retryP(k,S);
-  let missed=false,prob=null;
+  let missed=false,prob=null;curGame=k;
   const again=()=>S.queue?retryMinus():play(key);
   const R={
     used:id=>S.used.has(id),
@@ -821,7 +831,7 @@ function tmatchGame(){
     if(deck[x].v===deck[y].v&&deck[x].t!==deck[y].t){
       cards[x].className=cards[y].className='ok';beep(true);
       const pr=pairs.find(([a,b])=>a*b===deck[x].v);if(pr)say(chant(pr[0],pr[1]),'ko-KR',true);
-      if(++found===n){addStars((hard?5:3)*(boostNow?2:1));later(()=>finish(tmatchGame,'tmatch'),1600)}
+      if(++found===n){curGame='tmatch';giveStars((hard?5:3)*(boostNow?2:1)*diffOf('tmatch'));later(()=>finish(tmatchGame,'tmatch'),1600)}
     }else{lock=true;later(()=>{hide(x);hide(y);lock=false},1100)}
   });
 }
@@ -894,7 +904,7 @@ function memoryGame(){
     const [x,y]=open;open=[];
     if(deck[x].a===deck[y].a){
       cards[x].className=cards[y].className='ok';beep(true);
-      if(++found===n){addStars((hard?5:3)*(boostNow?2:1));later(()=>finish(memoryGame,'memory'),1200)}
+      if(++found===n){curGame='memory';giveStars((hard?5:3)*(boostNow?2:1)*diffOf('memory'));later(()=>finish(memoryGame,'memory'),1200)}
     }else{lock=true;later(()=>{hide(x);hide(y);lock=false},1100)}
   });
 }
@@ -928,7 +938,7 @@ function learn(set,i){
 }
 /* 2단계: 듣고 그림 찾기(0), 그림 보고 단어 찾기(1) */
 function check(list,i,again){
-  run++;if(i===0)boostNow=missionOpen('words');
+  run++;if(i===0)boostNow=missionOpen('words');curGame='words';
   const [w,type]=list[i];
   const others=shuffle(ALL.filter(x=>x[0]!==w[0]&&x[1]!==w[1])).slice(0,4);
   const opts=shuffle([w,...others]);
@@ -939,7 +949,7 @@ function check(list,i,again){
   const bs=answers(opts.map(key),key(w),()=>{
     if(!missed)mark(w,1);
     logRight('words',prob,missed);
-    const got=starFor(!missed);if(got)addStars(got);beep(true);sayWord(w);
+    const got=giveStars(starFor(!missed));beep(true);sayWord(w);
     const st=streakHit(!missed);
     app.querySelector('#msg').textContent=`${w[1]} = ${w[2]} 🎉`+(st?` · ${st}`:'');
     later(()=>i+1<list.length?check(list,i+1,again):finish(again,'words'),2200);
@@ -1153,7 +1163,7 @@ function parentPage(){
   /* 게임별: 푼 문제·정답률 (쓰기·짝 맞추기는 끝낸 판 수) */
   const games=TABS.flatMap((t,ti)=>keysOf(t).map(k=>{const st=stats[k]||{},g=G[k];
     return{k,ti,name:g.n,e:g.e||'🔠',ns:!!g.nostat,n:st.n||0,ok:st.ok||0,f:st.f||0,act:g.nostat?(st.f||0)*5:(st.n||0),
-      acc:!g.nostat&&st.n?Math.round(st.ok/st.n*100):null,due:dueList(k).length}}));
+      acc:!g.nostat&&st.n?Math.round(st.ok/st.n*100):null,due:dueList(k).length,dw:diffOf(k)}}));
   const maxAct=Math.max(1,...games.map(x=>x.act));
   const played=games.filter(x=>x.act>0).sort((a,b)=>b.act-a.act),idle=games.filter(x=>!x.act);
   const subj=TABS.map((t,ti)=>{const gg=games.filter(x=>x.ti===ti);const n=gg.reduce((a,x)=>a+x.n,0),ok=gg.reduce((a,x)=>a+x.ok,0),f=gg.filter(x=>x.ns).reduce((a,x)=>a+x.f,0);return{t,n,ok,f,act:gg.reduce((a,x)=>a+x.act,0),acc:n?Math.round(ok/n*100):null}});
@@ -1171,7 +1181,7 @@ function parentPage(){
   if(goodOne)tips.push(`「${goodOne.name}」은 ${goodOne.acc}%로 잘하고 있어요. 난이도를 '도전'으로 올려 봐도 좋아요.`);
   const bar=(w,c,h=12)=>`<span class="pbar" style="height:${h}px"><i style="width:${Math.max(w>0?4:0,Math.round(w))}%;background:${c}"></i></span>`;
   const subjHTML=subj.map(x=>`<div class="prow"><div class="ptop"><b>${x.t.name==='English'?'영어':x.t.name}</b><span>푼 문제 ${x.n}${x.f?` · 쓰기/짝맞추기 ${x.f}판`:''}</span></div>${bar(x.act/maxSub*100,x.t.c,14)}<div class="ptop"><small>한 번에 맞힘</small><span style="color:${tone(x.acc)}">${x.acc==null?'-':x.acc+'%'}</span></div></div>`).join('');
-  const gameHTML=played.map(x=>`<div class="prow"><div class="ptop"><b>${x.e} ${x.name}</b><span>${x.ns?`${x.f}판`:`${x.n}문제`}</span></div>${bar(x.act/maxAct*100,TABS[x.ti].c)}${x.ns?'':`<div class="ptop"><small>한 번에 맞힘${x.due?` · 다시 낼 문제 ${x.due}개`:''}</small><span class="pill" style="background:${tone(x.acc)}">${x.acc==null?'-':x.acc+'%'}</span></div>`}</div>`).join('');
+  const gameHTML=played.map(x=>`<div class="prow"><div class="ptop"><b>${x.e} ${x.name}</b><span>${x.ns?`${x.f}판`:`${x.n}문제`} · <span class="dpill" style="background:${x.dw>=2?'#ef6f6c':x.dw>=1.5?'#ffb020':'#4cc38a'}">별×${x.dw}</span></span></div>${bar(x.act/maxAct*100,TABS[x.ti].c)}${x.ns?'':`<div class="ptop"><small>한 번에 맞힘${x.due?` · 다시 낼 문제 ${x.due}개`:''}</small><span class="pill" style="background:${tone(x.acc)}">${x.acc==null?'-':x.acc+'%'}</span></div>`}</div>`).join('');
   const weekHTML=`<div class="week">${wk.map(x=>`<div class="${x.today?'td':''}"><small>${x.n||''}</small><span style="height:${Math.round(x.n/maxDay*90)}px"></span><b>${x.lab}</b><small>${x.dd}일</small><small class="mn">${mins(x.s)}</small></div>`).join('')}</div>`;
   const wrong=Object.entries(stats).flatMap(([k,s])=>G[k]?Object.entries(s.m||{}).map(([id,e])=>({k,id,e})):[])
     .sort((x,y)=>y.e.c-x.e.c||(y.e.t||0)-(x.e.t||0)).slice(0,12);
@@ -1183,7 +1193,7 @@ function parentPage(){
   <h2>📅 최근 7일</h2><div class="pbox">${weekHTML}<p class="pnote">7일 동안 ${wkN}문제 · ${wkDays}일 놀았어요 · 약 ${wkMin}분</p></div>
   <h2>📚 과목별</h2><div class="pbox">${subjHTML}</div>
   <h2>🎮 게임별 (많이 한 순서)</h2><div class="pbox">${gameHTML||'<p class="pnote">아직 기록이 없어요</p>'}</div>
-  ${idle.length?`<p class="pnote" style="margin-top:8px">아직 안 한 게임</p><div class="chips">${idle.map(x=>`<span>${x.e} ${x.name}</span>`).join('')}</div>`:''}
+  ${idle.length?`<p class="pnote" style="margin-top:8px">아직 안 한 게임</p><div class="chips">${idle.map(x=>`<span>${x.e} ${x.name} · 별×${x.dw}</span>`).join('')}</div>`:''}
   <h2>👤 계정</h2><div class="pbox"><p style="font-weight:800;margin:4px 0">지금 계정: ${TEST?'🔧 테스트 (아이 기록과 따로 저장)':'🧒 학습 (아이 기록)'}</p><div class="row" style="margin-top:8px;justify-content:flex-start"><button id="swp" style="font-size:16px;padding:10px 16px">계정 바꾸기</button>${TEST?'<button id="wipe" style="font-size:16px;padding:10px 16px;color:#c0392b">테스트 기록 모두 지우기</button>':''}</div><p class="pnote">※ 계정은 이 기기 안에서만 나뉩니다. 휴대폰과 아이패드의 기록은 서로 공유되지 않습니다.</p></div>
   <h2>🖼️ 그림판 선물</h2><div class="pbox">
   <p style="font-weight:800;margin:4px 0">${P.board.no}번째 그림판: ${P.board.filled.length} / ${P.board.size}칸 · 키우는 중 ${petStage().name} (먹은 먹이 ${P.pet.e}/${GROWN})</p>
@@ -1197,7 +1207,7 @@ function parentPage(){
   <h2>오늘의 미션 (${P.day?P.day.ms.filter(m=>m.n>=m.t).length:0} / 3)</h2><ul>${(P.day?P.day.ms:[]).map(m=>`<li>${m.n>=m.t?'✅':'⬜'} ${m.label}${m.t>1?` (${m.n}/${m.t})`:''}</li>`).join('')}</ul>
   <h2>자주 틀린 문제</h2>${wrong.length?`<ul>${wrong.map(({k,id,e})=>`<li>${id}<small>${G[k].n} · ${e.c}번 틀림${k==='words'?'':e.due>0&&e.p!=null?' · 다시 내는 중':' · 그 뒤로 두 번 맞힘'}</small></li>`).join('')}</ul>`:'<ul><li>아직 틀린 문제가 없어요</li></ul>'}
   <h2>아직 덜 익힌 영어 단어</h2>${weakWords.length?`<div class="chips">${weakWords.map(w=>`<span>${w[0]} ${w[1]} · ${w[2]}</span>`).join('')}</div>`:'<ul><li>배운 단어 중 덜 익힌 단어가 없어요</li></ul>'}
-  <p class="note">※ ‘한 번에 맞힘’은 처음 고른 답이 정답인 비율입니다.<br>※ 틀린 문제는 다음 판에 다시 나오고, 두 번 맞히면 그만 나옵니다. 빼기는 「빼기 → 틀린 문제」에서 모아 풀 수 있어요.<br>※ 첫 화면 버튼은 한 번 누르면 이름을 소리로 읽어 주고, 한 번 더 누르면 시작합니다.<br>※ 별: 한 번에 맞히면 1개(도전 모드 2개), 틀린 뒤 맞히면 0개, 오늘의 미션 게임은 2배. 별 1개가 친구 먹이 1개가 되고, 별 10개마다 스티커 1장을 받습니다(별은 줄지 않습니다).<br>※ 게임별·과목별 기록은 12월 26일부터, 날짜별 기록과 논 시간은 이번 업데이트부터 쌓입니다. 논 시간은 화면을 누른 간격으로 어림한 값입니다.<br>※ 막대 색: 초록 80% 이상 · 주황 60~79% · 빨강 60% 미만.<br>※ 기록은 이 기기(브라우저)에만 저장됩니다.</p>
+  <p class="note">※ ‘한 번에 맞힘’은 처음 고른 답이 정답인 비율입니다.<br>※ 틀린 문제는 다음 판에 다시 나오고, 두 번 맞히면 그만 나옵니다. 빼기는 「빼기 → 틀린 문제」에서 모아 풀 수 있어요.<br>※ 첫 화면 버튼은 한 번 누르면 이름을 소리로 읽어 주고, 한 번 더 누르면 시작합니다.<br>※ 별: 한 번에 맞히면 1개(도전 모드 2개) × 게임 난이도 계수, 틀린 뒤 맞히면 0개, 오늘의 미션 게임은 2배. 별 1개가 친구 먹이 1개가 되고, 별 10개마다 스티커 1장을 받습니다(별은 줄지 않습니다).<br>※ 게임별·과목별 기록은 12월 26일부터, 날짜별 기록과 논 시간은 이번 업데이트부터 쌓입니다. 논 시간은 화면을 누른 간격으로 어림한 값입니다.<br>※ 막대 색: 초록 80% 이상 · 주황 60~79% · 빨강 60% 미만.<br>※ 별×숫자는 게임 난이도 계수입니다(쉬움 1 · 보통 1.5 · 어려움 2, 짝 맞추기·읽기·빼기 이야기/식·구구단 식은 2). 10문제 이상 풀었는데 정답률이 50%보다 낮으면 0.5를 더 줍니다. 1.5개처럼 남는 별은 모아 두었다가 1개가 되면 줍니다.<br>※ 기록은 이 기기(브라우저)에만 저장됩니다.</p>
   </div>`);
   app.querySelector('#swp').onclick=()=>setProfile(null);
   app.querySelector('#gsave').onclick=()=>{
