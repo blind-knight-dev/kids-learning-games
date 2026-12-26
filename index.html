@@ -225,7 +225,7 @@ const range=(a,b)=>a+rnd(b-a+1);
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 const pick=a=>a[rnd(a.length)];
 /* answer 포함 n개의 보기 */
-const options=(ans,pool,n=hard?4:3)=>shuffle([ans,...shuffle(pool.filter(x=>x!==ans)).slice(0,n-1)]);
+const options=(ans,pool,n=hard?4:3)=>shuffle([ans,...shuffle([...new Set(pool)].filter(x=>x!==ans)).slice(0,n-1)]);
 const nums=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
 const near=n=>options(n,nums(Math.max(0,n-3),n+3));
 const many=(e,n)=>Array(n).fill(e).join(' ');
@@ -753,10 +753,10 @@ function danRec(a,ok){
   if(nx&&L&&L.n>=10&&L.ok/L.n>=.8&&!t.open.includes(nx)){t.open.push(nx);toast(`🔓 ${nx}단이 열렸어요!`);fanfare();later(()=>say(`${kn(nx)} 단이 열렸어요!`,'ko-KR',true),900)}
   saveStats();
 }
-const tChoices=(a,b)=>options(a*b,[a*(b-1),a*(b+1),a*b+1,a*b-1,(a+1)*b,a*b+2].filter(x=>x>0&&x!==a*b));
+const tChoices=(a,b)=>options(a*b,[...new Set([a*(b-1),a*(b+1),a*b+1,a*b-1,(a+1)*b,a*b+2,a*b-2])].filter(x=>x>0&&x!==a*b));
 /* 그림 묶음: 사과 3개씩 2묶음 */
 function tgroupRound(i,p,R){
-  const [a,b,ei]=p||fresh(R,()=>{const a=danPick();return[a,range(1,a>=6?5:hard?9:6),rnd(THINGS.length)]},x=>`${x[0]} × ${x[1]}`);
+  const [a,b,ei]=p||fresh(R,()=>{const a=danPick();return[a,range(2,a>=6?5:hard?9:6),rnd(THINGS.length)]},x=>`${x[0]} × ${x[1]}`);
   R.set(`${a} × ${b}`,[a,b,ei]);
   const e=THINGS[ei]||THINGS[0],n=a*b,talk=`${a}개씩 ${b}묶음이면 모두 몇 개일까요?`;
   const box=`<span class="grp">${`<i>${e}</i>`.repeat(a)}</span>`;
