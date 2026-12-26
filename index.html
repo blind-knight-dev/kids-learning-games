@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>꼬마 배움 놀이터</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffc93c">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="배움 놀이터">
 <meta name="claude:search" content="만 5세 아이용 한글·수학·영어 학습 게임 모음. 받침, 빼기, 영어 단어를 놀이로 익히고 별을 모아 스티커판을 채운다.">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -84,6 +91,9 @@ canvas{width:100%;max-width:420px;aspect-ratio:1;background:#fff;border-radius:2
 .parent .sum div{background:#fff;border-radius:16px;padding:12px;text-align:center;font-weight:800;font-size:22px}
 .parent .sum small{font-size:13px;font-weight:700}
 .parent .note{color:#8a7a6c;font-size:13px;margin-top:14px}
+.fix{display:flex;gap:10px;align-items:center}
+.fix input{font-size:24px;width:140px;text-align:center;border:3px solid #e7d9c2;border-radius:16px;padding:6px;font-family:inherit}
+.fix button{font-size:18px;padding:10px 20px}
 .chips span{display:inline-block;background:#fff;border-radius:99px;padding:4px 10px;margin:3px;font-weight:700}
 /* 메뉴 읽어 주기: 한 번 누르면 읽고, 한 번 더 누르면 시작 */
 .armed{outline:5px solid #ffc93c;outline-offset:2px;position:relative}
@@ -902,12 +912,21 @@ function parentPage(){
   const total=Object.entries(stats).reduce((a,[k,s])=>G[k]&&!G[k].nostat?[a[0]+(s.n||0),a[1]+(s.ok||0)]:a,[0,0]);
   page('👪 어른용 기록',`<div class="parent">
   <div class="sum"><div>⭐ ${stars}<small>모은 별</small></div><div>🧸 ${stickers.length}<small>붙인 스티커${unclaimed()?` (받을 것 ${unclaimed()}개)`:''}</small></div><div>${total[0]}<small>푼 문제</small></div><div>${pct(total[1],total[0])}<small>한 번에 맞힘</small></div><div>🗺️ ${P.island}<small>깬 모험 섬</small></div><div>🐾 ${P.friends.length}<small>다 키운 친구</small></div></div>
+  <h2>⭐ 별 개수 고치기</h2><div class="fix"><input id="fixv" type="number" inputmode="numeric" min="0" max="99999" value="${stars}" aria-label="별 개수"><button id="fixok">저장</button></div>
+  <small class="note" id="fixmsg" style="margin-top:6px">예전 별 개수를 넣으면 되살아나요. 별을 늘리면 친구 먹이와 받을 스티커도 함께 늘어나요.</small>
   <h2>오늘의 미션 (${P.day?P.day.ms.filter(m=>m.n>=m.t).length:0} / 3)</h2><ul>${(P.day?P.day.ms:[]).map(m=>`<li>${m.n>=m.t?'✅':'⬜'} ${m.label}${m.t>1?` (${m.n}/${m.t})`:''}</li>`).join('')}</ul>
   <h2>자주 틀린 문제</h2>${wrong.length?`<ul>${wrong.map(({k,id,e})=>`<li>${id}<small>${G[k].n} · ${e.c}번 틀림${k==='words'?'':e.due>0&&e.p!=null?' · 다시 내는 중':' · 그 뒤로 두 번 맞힘'}</small></li>`).join('')}</ul>`:'<ul><li>아직 틀린 문제가 없어요</li></ul>'}
   ${TABS.map(tabRows).join('')}
   <h2>아직 덜 익힌 영어 단어</h2>${weakWords.length?`<div class="chips">${weakWords.map(w=>`<span>${w[0]} ${w[1]} · ${w[2]}</span>`).join('')}</div>`:'<ul><li>배운 단어 중 덜 익힌 단어가 없어요</li></ul>'}
   <p class="note">※ ‘한 번에 맞힘’은 처음 고른 답이 정답인 비율입니다.<br>※ 틀린 문제는 다음 판에 다시 나오고, 두 번 맞히면 그만 나옵니다. 빼기는 「빼기 → 틀린 문제」에서 모아 풀 수 있어요.<br>※ 첫 화면 버튼은 한 번 누르면 이름을 소리로 읽어 주고, 한 번 더 누르면 시작합니다.<br>※ 별 1개가 친구 먹이 1개가 되고, 별 10개마다 스티커 1장을 받습니다(별은 줄지 않습니다).<br>※ 기록은 이 기기(브라우저)에만 저장되고, 이번 업데이트부터 쌓입니다.</p>
   </div>`);
+  const fv=app.querySelector('#fixv');
+  app.querySelector('#fixok').onclick=()=>{
+    const v=Math.floor(+fv.value);
+    if(fv.value.trim()===''||!(v>=0&&v<=99999))return app.querySelector('#fixmsg').textContent='0에서 99999 사이 숫자를 넣어 주세요';
+    stars=v;store.set('kid-stars',stars);if(food()<=0&&stars<P.base+P.spent){P.base=stars-P.spent;savePlay()} /* 먹이(별-base-spent)·스티커(별÷10)는 별에서 계산되므로 함께 따라온다 */
+    parentPage();app.querySelector('#fixmsg').textContent=`저장했어요. 별 ${v}개 · 친구 먹이 ${food()}개 · 받을 스티커 ${unclaimed()}개`;
+  };
 }
 
 /* ───────── 게임 목록 ───────── */
@@ -988,6 +1007,8 @@ function home(){
   par.addEventListener('contextmenu',e=>e.preventDefault());
 }
 home();
+/* 홈 화면 앱: 인터넷이 없어도 열리게 한다. 저장된 별·기록(localStorage)은 건드리지 않는다 */
+if('serviceWorker'in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
 </body>
 </html>
