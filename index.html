@@ -184,12 +184,44 @@ const rows=(e,n,off=0)=>{let h='';for(let i=0;i<n;i+=5){h+='<div>';for(let j=i;j
 
 /* 그림 글자(이모지)·기호는 읽지 않게 지운다 */
 const plain=s=>String(s).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\uFE0F\u200D「」·▶◀]/gu,' ').replace(/\s+/g,' ').trim();
+/* 우리말 수: 개·대·마리 같은 단위 앞에서는 '여섯 대', '다섯 마리'로 읽는다 (식은 '삼 빼기 이'처럼 그대로) */
+const KN1=['','한','두','세','네','다섯','여섯','일곱','여덟','아홉'],KNA=['','하나','둘','셋','넷','다섯','여섯','일곱','여덟','아홉'],KN10=['','열','스물','서른','마흔','쉰','예순','일흔','여든','아흔'];
+const kn=n=>n<1||n>99?String(n):n===20?'스무':KN10[Math.floor(n/10)]+KN1[n%10];     /* 한, 두, 스무, 스물한 … (단위 앞) */
+const knAlone=n=>n<1||n>99?String(n):KN10[Math.floor(n/10)]+KNA[n%10];            /* 하나, 둘, 셋 … (셀 때) */
+const eun=n=>[0,1,3,6,7,8].includes(Math.abs(n)%10)?'은':'는';                        /* 1은, 2는, 3은 … */
+const UNIT='개|대|마리|칸|명|번|살|장|권|송이|그루|시|가지|판|줄|자루|켤레|척';
+const koNum=t=>t.replace(/(\d+)\s*번째/g,(m,n)=>(+n===1?'첫':kn(+n))+' 번째')
+  .replace(new RegExp(`(\\d+)\\s*(${UNIT})(?![가-힣]*월)`,'g'),(m,n,u)=>kn(+n)+' '+u);
+/* 목소리: 기기에 있는 음성 중 가장 자연스러운 것을 고른다 */
+let voices=[];const badVoice=new Set();
+function loadVoices(){try{voices=speechSynthesis.getVoices()||[]}catch(e){voices=[]}}
+if('speechSynthesis'in window){loadVoices();try{speechSynthesis.addEventListener('voiceschanged',loadVoices)}catch(e){speechSynthesis.onvoiceschanged=loadVoices}}
+function bestVoice(lang){
+  const base=lang.slice(0,2).toLowerCase();let best=null,top=-1;
+  voices.forEach(v=>{
+    if(!v||!v.lang||badVoice.has(v.name))return;
+    const l=v.lang.replace('_','-').toLowerCase();if(!l.startsWith(base))return;
+    let sc=l===lang.toLowerCase()?2:1;const n=v.name||'';
+    if(/natural|neural|premium|enhanced|고품질|wavenet/i.test(n))sc+=6;
+    if(/google/i.test(n))sc+=4;
+    if(/siri|yuna|sora|samantha|ava|zoe/i.test(n))sc+=3;
+    if(/online/i.test(n))sc+=1;
+    if(/compact|eloquence|novelty|whisper|bad news|bells|zarvox|robot/i.test(n))sc-=6;
+    if(v.localService)sc+=.5;
+    if(sc>top){top=sc;best=v}
+  });
+  return best;
+}
 function say(text,lang='ko-KR',keep){
   if(!('speechSynthesis'in window))return;
   if(!keep)speechSynthesis.cancel();
   text=plain(text);if(!text)return;
-  const u=new SpeechSynthesisUtterance(text);
-  u.lang=lang;u.rate=.85;u.pitch=1.1;
+  const ko=lang.startsWith('ko');if(ko)text=koNum(text);
+  const u=new SpeechSynthesisUtterance(text),v=bestVoice(lang);
+  u.lang=lang;if(v)u.voice=v;
+  u.rate=ko?.92:.8;u.pitch=ko?1.05:1.08;
+  /* 인터넷 음성이 안 되면(오프라인 등) 기기 기본 음성으로 다시 읽는다 */
+  if(v&&!v.localService)u.onerror=e=>{if(e&&/interrupted|canceled/.test(e.error||''))return;badVoice.add(v.name);say(text,lang,true)};
   speechSynthesis.speak(u);
 }
 let ac;
@@ -502,12 +534,12 @@ const QUIZ={
   cons(){const [c,v,js]=sylSet(),b=syl(c,v),all=js.map(j=>addJong(b,j)),a=pick(all);return{id:`받침 소리 「${a}」`,q:'잘 듣고 받침 글자를 찾아요',html:'<div class="big">👂</div>',speak:a,choices:options(a,all),answer:a}},
   first(){const [e,w]=pick(BAT),ch=[...w];let i=ch.length-1;while(!jongOf(ch[i]))i--;const j=jongOf(ch[i]),shown=ch.map((c,k)=>k===i?addJong(c,-j):c).join('');return{id:`${w} (받침 ${JONG[j]})`,q:'빠진 받침은 무엇일까요?',html:`<div class="big">${e}</div><div class="sub">${shown}</div>`,speak:w,choices:options(JONG[j],Object.values(JONG)),answer:JONG[j]}},
   make(){const [c,v,js]=sylSet(),j=pick(js),a=addJong(syl(c,v),j),other=pick(VOW.filter(x=>x!==v));return{id:`${c}+${v}+${JONG[j]} → ${a}`,q:'세 글자를 합치면?',html:`<div class="big" style="font-size:64px">${c} + ${v} + ${JONG[j]}</div>`,speak:a,choices:options(a,[...js.map(x=>addJong(syl(c,v),x)),addJong(syl(c,other),j)]),answer:a}},
-  count(){const n=hard?range(15,30):range(8,20),e=pick(THINGS);return{id:`${n}개 세기`,q:'모두 몇 개일까요?',html:rows(e,n),speak:'모두 몇 개일까요?',choices:near(n),answer:n}},
+  count(){const n=hard?range(15,30):range(8,20),e=pick(THINGS);return{id:`${n}개 세기`,q:'모두 몇 개일까요?',html:rows(e,n),speak:'모두 몇 개일까요?',ok:`${n}개`,choices:near(n),answer:n}},
   more(){const lo=hard?10:1,hi=hard?99:30,a=range(lo,hi);let b;do{b=range(lo,hi)}while(a===b);const less=Math.random()<.5,q=less?'더 작은 수는?':'더 큰 수는?';return{id:`${a}, ${b} 중 ${less?'작은':'큰'} 수`,q,html:'<div class="big">⚖️</div>',speak:q,choices:[a,b],answer:less?Math.min(a,b):Math.max(a,b)}},
-  split(){const t=hard?range(11,20):range(6,10),a=range(1,t-1);return{id:`${a} + ? = ${t}`,q:'빈칸에 알맞은 수는?',html:`<div class="big" style="font-size:60px">${a} + ? = ${t}</div>`,speak:'빈칸에 알맞은 수는 무엇일까요?',choices:near(t-a),answer:t-a}},
+  split(){const t=hard?range(11,20):range(6,10),a=range(1,t-1);return{id:`${a} + ? = ${t}`,q:'빈칸에 알맞은 수는?',html:`<div class="big" style="font-size:60px">${a} + ? = ${t}</div>`,speak:'빈칸에 알맞은 수는 무엇일까요?',ok:`${a} 더하기 ${t-a}${eun(t-a)} ${t}`,choices:near(t-a),answer:t-a}},
   plus(){const e=pick(THINGS);
-    if(hard){const a=range(2,9),b=range(2,9),c=range(1,9),n=a+b+c;return{id:`${a} + ${b} + ${c}`,q:'세 수를 더해요',html:`<div class="big" style="font-size:56px">${a} + ${b} + ${c}</div>`,speak:'모두 더하면 얼마일까요?',choices:near(n),answer:n}}
-    const a=range(3,10),b=range(2,10),n=a+b;return{id:`${a} + ${b}`,q:'모두 몇 개일까요?',html:`${rows(e,a)}<div class="sub">➕</div>${rows(e,b)}<div class="sub">${a} + ${b} = ?</div>`,speak:'모두 몇 개일까요?',choices:near(n),answer:n}},
+    if(hard){const a=range(2,9),b=range(2,9),c=range(1,9),n=a+b+c;return{id:`${a} + ${b} + ${c}`,q:'세 수를 더해요',html:`<div class="big" style="font-size:56px">${a} + ${b} + ${c}</div>`,speak:'모두 더하면 얼마일까요?',ok:`${a} 더하기 ${b} 더하기 ${c}${eun(c)} ${n}`,choices:near(n),answer:n}}
+    const a=range(3,10),b=range(2,10),n=a+b;return{id:`${a} + ${b}`,q:'모두 몇 개일까요?',html:`${rows(e,a)}<div class="sub">➕</div>${rows(e,b)}<div class="sub">${a} + ${b} = ?</div>`,speak:'모두 몇 개일까요?',ok:`${a} 더하기 ${b}${eun(b)} ${n}`,choices:near(n),answer:n}},
   pattern(){
     if(!hard&&Math.random()<.5){const [a,b,c]=shuffle(['🔴','🔵','🟡','🟢','⭐','❤️','🌙']),u=pick([[a,b,c],[a,a,b],[a,b,b]]),seq=Array.from({length:7},(_,i)=>u[i%3]),ans=seq.pop();return{id:`${seq.join('')} → ${ans}`,q:'다음에 올 것은?',html:`<div class="pics">${seq.join(' ')} ❓</div>`,speak:'다음에 올 것은 무엇일까요?',choices:options(ans,[a,b,c,'❤️','⭐','🌙'].filter((x,i,s)=>s.indexOf(x)===i)),answer:ans}}
     const d=pick(hard?[2,5,10,-1]:[1,2]),s=d<0?range(10,20):range(1,10),seq=[0,1,2,3].map(i=>s+d*i),n=s+d*4;return{id:`${seq.join(', ')}, ?`,q:'다음에 올 수는?',html:`<div class="sub" style="font-size:36px">${seq.join(', ')}, ?</div>`,speak:'다음에 올 수는 무엇일까요?',choices:near(n),answer:n}},
@@ -520,7 +552,7 @@ function quizRound(k){return(i,p,R)=>{
   const {id,...keep}=pr;R.set(id,keep);
   shell(i,`<p class="q">${pr.q}</p><div class="board">${pr.html}</div><div class="choices" style="--n:${pr.choices.length===4?2:pr.choices.length}"></div>`);
   const hear=()=>say(pr.speak,pr.lang);app.querySelector('#spk').onclick=hear;hear();
-  answers(pr.choices,pr.answer,()=>R.right(typeof pr.answer==='number'?String(pr.answer):null),R.wrong);
+  answers(pr.choices,pr.answer,()=>R.right(pr.ok||(typeof pr.answer==='number'?String(pr.answer):null)),R.wrong);
 }}
 /* 다시 낼 때 id도 함께 보관 */
 const quizRoundWithId=k=>{const r=quizRound(k);return(i,p,R,S)=>r(i,p,{...R,set(id,keep){R.set(id,{...keep,id})}},S)};
@@ -556,16 +588,16 @@ function readRound(i,p,R){
 function takeRound(i,p,R){
   const [a,b]=p||fresh(R,()=>{const a=hard?range(11,20):i<2?range(3,6):range(6,10);return[a,range(1,hard?9:a-1)]},mid);
   R.set(mid([a,b]),[a,b]);
-  const e=pick(THINGS),n=a-b,talk=hard?`${a} 빼기 ${b}는 얼마일까요?`:`${b}개를 눌러서 없애 보세요`;
+  const e=pick(THINGS),n=a-b,talk=hard?`${a} 빼기 ${b}${eun(b)} 얼마일까요?`:`${b}개를 눌러서 없애 보세요`;
   shell(i,`<p class="q">${hard?'몇 개가 남을까요?':`${b}개를 눌러서 없애요`}</p><div class="board"><div id="items" style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;font-size:38px">${Array.from({length:a},()=>`<span>${e}</span>`).join('')}</div><div class="sub">${a} − ${b} = ?</div></div><div class="choices" style="--n:${hard?2:3}"></div>`);
   app.querySelector('#spk').onclick=()=>say(talk);say(talk);
   const items=[...app.querySelectorAll('#items span')];
-  const ask=onWrong=>answers(near(n),n,()=>R.right(`${a} 빼기 ${b}는 ${n}`),onWrong);
+  const ask=onWrong=>answers(near(n),n,()=>R.right(`${a} 빼기 ${b}${eun(b)} ${n}`),onWrong);
   if(hard)return ask(()=>{R.wrong();items.slice(n).forEach(x=>x.style.opacity=.2)});
   let gone=0;
   items.forEach(s=>s.onclick=()=>{
     if(gone>=b||s.dataset.gone)return;
-    s.dataset.gone=1;s.style.opacity=.15;say(String(++gone));
+    s.dataset.gone=1;s.style.opacity=.15;say(knAlone(++gone));
     if(gone===b){app.querySelector('.q').textContent='이제 몇 개가 남았을까요?';ask(R.wrong)}
   });
 }
@@ -582,8 +614,8 @@ function hopRound(i,p,R){
   const hop=app.querySelector('#hop');
   hop.onclick=()=>{
     if(!left)return;
-    at--;left--;draw();say(String(b-left));
-    if(!left){hop.parentNode.remove();app.querySelector('.q').textContent='개구리는 몇에 있을까요?';answers(near(n),n,()=>R.right(`${a} 빼기 ${b}는 ${n}`),R.wrong)}
+    at--;left--;draw();say(knAlone(b-left));
+    if(!left){hop.parentNode.remove();app.querySelector('.q').textContent='개구리는 몇에 있을까요?';answers(near(n),n,()=>R.right(`${a} 빼기 ${b}${eun(b)} ${n}`),R.wrong)}
   };
 }
 /* 짝을 지어 보고 차이 찾기 */
@@ -604,16 +636,16 @@ function storyRound(i,p,R){
   shell(i,`<p class="q" style="line-height:1.5">${text}</p><div class="board"><div id="items" style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;font-size:36px">${`<span>${e}</span>`.repeat(a)}</div></div><div class="choices" style="--n:${hard?2:3}"></div>`);
   app.querySelector('#spk').onclick=()=>say(text);say(text);
   const show=()=>[...app.querySelectorAll('#items span')].slice(n).forEach(x=>x.style.opacity=.2);
-  answers(near(n),n,()=>{show();R.right(`${a} 빼기 ${b}는 ${n}`)},()=>{show();R.wrong()});
+  answers(near(n),n,()=>{show();R.right(`${a} 빼기 ${b}${eun(b)} ${n}`)},()=>{show();R.wrong()});
 }
 /* 식으로 연습: 1 빼기 → 2 빼기 → 점점 크게. 틀리면 점 그림 도움 */
 function drillRound(i,p,R){
   const [a,b]=p||fresh(R,()=>{const a=hard?range(10,20):range(3+i,6+i);return[a,hard?range(2,9):i<2?i+1:range(1,a-1)]},mid);
   R.set(mid([a,b]),[a,b]);
-  const n=a-b,text=`${a} 빼기 ${b}는 얼마일까요?`;
+  const n=a-b,text=`${a} 빼기 ${b}${eun(b)} 얼마일까요?`;
   shell(i,`<p class="q">빼기를 해요</p><div class="board"><div class="big" style="font-size:72px">${a} − ${b}</div><div id="help"></div></div><div class="choices" style="--n:${hard?2:3}"></div>`);
   app.querySelector('#spk').onclick=()=>say(text);say(text);
-  answers(near(n),n,()=>R.right(`${a} 빼기 ${b}는 ${n}`),()=>{R.wrong();app.querySelector('#help').innerHTML=rows('🔵',a,b)});
+  answers(near(n),n,()=>R.right(`${a} 빼기 ${b}${eun(b)} ${n}`),()=>{R.wrong();app.querySelector('#help').innerHTML=rows('🔵',a,b)});
 }
 function minusMenu(){
   run++;hush();tab=1;paint();flow=null;
@@ -695,8 +727,7 @@ const weakest=(list,n)=>shuffle(list).sort((a,b)=>level(a)-level(b)).slice(0,n);
 /* 영어 발음 뒤에 우리말 뜻 */
 function sayWord(w){
   say(w[1],'en-US');
-  if(!('speechSynthesis'in window))return;
-  const u=new SpeechSynthesisUtterance(w[2]);u.lang='ko-KR';u.rate=.9;speechSynthesis.speak(u);
+  say(w[2],'ko-KR',true);
 }
 function themeMenu(){
   run++;hush();flow=null;
