@@ -19,7 +19,8 @@ input{user-select:text;-webkit-user-select:text}
 body{font-family:"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;background:linear-gradient(180deg,#dff4ff 0%,#fff6e5 38%,#fff8ec 100%) fixed;color:#3b2f2a;min-height:100vh;padding:env(safe-area-inset-top) 12px calc(40px + env(safe-area-inset-bottom))}
 main{max-width:640px;margin:0 auto}
 header{display:flex;justify-content:space-between;align-items:center;padding:14px 2px;gap:8px}
-h1{font-size:22px;background:linear-gradient(90deg,#ef6f6c,#ffb020,#4cc38a,#3f8efc,#8b7ad6);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:-.5px}
+h1{font-size:22px;letter-spacing:-.5px}
+.ttl{background:linear-gradient(90deg,#ef6f6c,#ffb020,#4cc38a,#3f8efc,#8b7ad6);-webkit-background-clip:text;background-clip:text;color:transparent}
 button{font:inherit;color:inherit;border:0;cursor:pointer;background:#fff;border-radius:22px;box-shadow:0 5px 0 #e7d9c2;touch-action:manipulation}
 button:active{transform:translateY(3px);box-shadow:0 2px 0 #e7d9c2}
 button:disabled{opacity:.3}
@@ -206,7 +207,7 @@ canvas{width:100%;max-width:420px;aspect-ratio:1;background:#fff;border-radius:2
 @keyframes bm{to{transform:translate(var(--dx),var(--dy)) scale(.4);opacity:0}}
 /* ───── 생동감: 하늘 장식·등장·통통 (가볍게, 문제 화면은 차분하게) ───── */
 .sky{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:-1;overflow:hidden}
-.sky i{position:absolute;left:-80px;font-style:normal;font-size:52px;opacity:.55;animation:drift linear infinite;will-change:transform}
+.sky i{position:absolute;left:-80px;font-style:normal;font-size:52px;opacity:.7;animation:drift linear infinite;will-change:transform}
 .sky b{position:absolute;font-size:18px;opacity:.5;animation:twinkle 3.2s ease-in-out infinite}
 @keyframes drift{from{transform:translateX(0)}to{transform:translateX(calc(100vw + 160px))}}
 @keyframes twinkle{0%,100%{opacity:.15;transform:scale(.8)}50%{opacity:.7;transform:scale(1.15)}}
@@ -1312,7 +1313,7 @@ function home(){
   run++;hush();paint();flow=null;armed=null;boostNow=false;
   if(celDue())return celebrate(home);
   const left=unclaimed(),D=P.day,ps=petStage(),f=food(),hungry=P.fd!==today();
-  app.innerHTML=`<header><h1>🌈 꼬마 배움 놀이터</h1><button class="stars" id="stk" aria-label="스티커판">⭐ ${stars}${left?`<span class="dot">🎁${left}</span>`:''}</button></header>
+  app.innerHTML=`<header><h1>🌈 <span class="ttl">꼬마 배움 놀이터</span></h1><button class="stars" id="stk" aria-label="스티커판">⭐ ${stars}${left?`<span class="dot">🎁${left}</span>`:''}</button></header>
   <div class="hub">
     <button id="pet" class="petcard"><span class="pe">${art(ps.e)}</span><span><b>${ps.name}</b>${ps.grown?'<small class="hungry">다 컸어요! 🎉</small>':`<span class="meter"><i style="width:${ps.pct}%"></i></span><small class="${hungry&&f?'hungry':''}">🍖 ${f}${hungry&&f?' 배고파요!':''} · 🖼️ ${P.board.filled.length}/${P.board.size}</small>`}</span></button>
     <button id="mis"><b>🎯 오늘의 미션</b><span class="ticks">${D.ms.map(m=>m.n>=m.t?'✅':'⬜').join('')}</span>${D.done?'<small>🏆 다 했어요!</small>':'<small class="hungry">먼저 하면 ⭐×2 보너스!</small>'}</button>
