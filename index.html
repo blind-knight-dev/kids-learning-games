@@ -5,27 +5,37 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>꼬마 배움 놀이터</title>
-<meta name="claude:search" content="만 5세 아이용 한글·수학·영어 학습 게임 모음. 탭을 골라 소리 듣고 찾기, 수 세기, 알파벳 짝 맞추기, 따라 쓰기를 한다.">
+<meta name="claude:search" content="만 5세 아이용 한글·수학·영어 학습 게임 모음. 받침, 빼기, 영어 단어를 놀이로 익히고 별을 모아 스티커판을 채운다.">
 <style>
-*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+input{user-select:text;-webkit-user-select:text}
 body{font-family:"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;background:#fff8ec;color:#3b2f2a;min-height:100vh;padding:env(safe-area-inset-top) 12px calc(40px + env(safe-area-inset-bottom))}
 main{max-width:640px;margin:0 auto}
-header{display:flex;justify-content:space-between;align-items:center;padding:14px 2px}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 2px;gap:8px}
 h1{font-size:22px}
-.stars{font-size:20px;font-weight:800;background:#fff;border-radius:99px;padding:6px 14px}
 button{font:inherit;color:inherit;border:0;cursor:pointer;background:#fff;border-radius:22px;box-shadow:0 5px 0 #e7d9c2;touch-action:manipulation}
 button:active{transform:translateY(3px);box-shadow:0 2px 0 #e7d9c2}
+button:disabled{opacity:.3}
+.stars{font-size:20px;font-weight:800;border-radius:99px;padding:6px 14px;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.dot{background:#ef4444;color:#fff;border-radius:99px;font-size:14px;padding:2px 8px}
+.next{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;margin:-4px 2px 14px}
+.meter{flex:1;height:12px;background:#f1e5cf;border-radius:99px;overflow:hidden;display:block}
+.meter i{display:block;height:100%;background:#ffc93c;border-radius:99px}
 .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
 .tabs button{padding:14px 4px;font-size:21px;font-weight:800}
 .tabs button[aria-selected=true]{background:var(--c);color:#fff}
 .menu{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .menu button{padding:22px 8px;font-size:19px;font-weight:800;border-top:8px solid var(--c)}
 .menu i{display:block;font-style:normal;font-size:48px;margin-bottom:6px}
-.opt{margin-top:18px;text-align:center}
+.menu small{display:block;font-size:14px;font-weight:700;opacity:.65;margin-top:3px}
+.opt{margin-top:18px;text-align:center;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .opt button{font-size:16px;padding:10px 18px}
+.opt .par{font-size:14px;padding:8px 14px;opacity:.75}
+.opt .par.hold{background:#ffe3a3;opacity:1}
 .bar{display:flex;align-items:center;gap:10px;margin-bottom:12px}
 .bar button{font-size:24px;padding:10px 16px}
 .dots{flex:1;text-align:center;font-size:20px;letter-spacing:4px;color:var(--c)}
+.title{letter-spacing:0;font-weight:800;color:#3b2f2a}
 .q{font-size:22px;font-weight:800;text-align:center;margin:8px 0;word-break:keep-all}
 .board{background:#fff;border-radius:28px;min-height:170px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:16px;text-align:center}
 .big{font-size:92px;font-weight:800;line-height:1.15}
@@ -33,34 +43,63 @@ button:active{transform:translateY(3px);box-shadow:0 2px 0 #e7d9c2}
 .sub{font-size:24px;font-weight:700}
 .choices{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:12px;margin-top:18px}
 .choices button{font-size:52px;font-weight:800;min-height:104px;word-break:keep-all}
-.choices button.text{font-size:30px}
 .choices button.no{opacity:.3}
 .choices button.ok{background:#b8f0b0}
 .choices button.hint{outline:6px solid #ffc93c}
-.msg{height:40px;text-align:center;font-size:24px;font-weight:800;margin-top:12px}
+.msg{min-height:40px;text-align:center;font-size:24px;font-weight:800;margin-top:12px}
 .slots{display:flex;gap:10px;justify-content:center}
 .slots span{width:74px;height:74px;border-radius:16px;border:4px dashed #d9c7a8;font-size:48px;font-weight:800;line-height:66px}
 .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .cards button{font-size:48px;font-weight:800;aspect-ratio:3/4}
 .cards button.back{background:var(--c);color:#fff}
 canvas{width:100%;max-width:420px;aspect-ratio:1;background:#fff;border-radius:28px;touch-action:none;display:block;margin:0 auto}
-.row{display:flex;gap:12px;justify-content:center;margin-top:16px}
+.row{display:flex;gap:12px;justify-content:center;margin-top:16px;flex-wrap:wrap}
 .row button{font-size:20px;font-weight:800;padding:14px 22px}
 .end{text-align:center;padding:40px 0}
 .end .big{animation:pop .6s}
 @keyframes pop{0%{transform:scale(.2)}70%{transform:scale(1.2)}}
 .shake{animation:shake .35s}
 @keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+/* 스티커판 */
+.pager{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;font-size:20px;font-weight:800}
+.pager button{font-size:22px;padding:8px 18px}
+.sheet{background:#fff;border-radius:28px;padding:14px;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.sheet span{aspect-ratio:1;border-radius:16px;border:3px dashed #eadfcb;display:flex;align-items:center;justify-content:center;font-size:38px}
+.sheet span.on{border:0;background:#fff4d6}
+.sheet span.new{animation:pop .7s}
+.gold{background:#ffc93c!important}
+/* 어른용 */
+.gate input{font-size:34px;width:150px;text-align:center;border:3px solid #e7d9c2;border-radius:16px;padding:8px;display:block;margin:12px auto;font-family:inherit}
+.parent{font-size:15px;line-height:1.5}
+.parent h2{font-size:18px;margin:20px 2px 8px}
+.parent table{width:100%;border-collapse:collapse;background:#fff;border-radius:16px;overflow:hidden}
+.parent th,.parent td{padding:8px 8px;border-bottom:1px solid #f1e5cf;text-align:left;font-weight:600}
+.parent th{background:#fbf1de;font-size:13px}
+.parent td.n,.parent th.n{text-align:right;white-space:nowrap}
+.parent ul{list-style:none;background:#fff;border-radius:16px;padding:6px 12px}
+.parent li{padding:7px 0;border-bottom:1px solid #f1e5cf}
+.parent li:last-child{border:0}
+.parent small{color:#8a7a6c;display:block}
+.parent .sum{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.parent .sum div{background:#fff;border-radius:16px;padding:12px;text-align:center;font-weight:800;font-size:22px}
+.parent .sum small{font-size:13px;font-weight:700}
+.parent .note{color:#8a7a6c;font-size:13px;margin-top:14px}
+.chips span{display:inline-block;background:#fff;border-radius:99px;padding:4px 10px;margin:3px;font-weight:700}
 </style>
 </head>
 <body>
 <main id="app"></main>
 <script>
 "use strict";
+/* ───────── 기본 도구 ───────── */
 const app=document.getElementById('app');
-const ROUNDS=5;
+const ROUNDS=5, STEP=10, PER=20; /* 한 판 문제 수, 스티커 1개당 별, 스티커판 한 장 칸 수 */
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let stars=store.get('kid-stars',0), hard=store.get('kid-hard',false), tab=0;
+/* 저장 키: kid-stars·kid-hard·kid-words(기존), kid-stats·kid-stickers(새로 추가) */
+let stars=+store.get('kid-stars',0)||0, hard=!!store.get('kid-hard',false), tab=0;
+let stickers=store.get('kid-stickers',[]);if(!Array.isArray(stickers))stickers=[];
+let stats=store.get('kid-stats',{});if(!stats||typeof stats!=='object'||Array.isArray(stats))stats={};
+let score=store.get('kid-words',{});if(!score||typeof score!=='object')score={};
 
 const rnd=n=>Math.floor(Math.random()*n);
 const range=(a,b)=>a+rnd(b-a+1);
@@ -68,6 +107,10 @@ const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],
 const pick=a=>a[rnd(a.length)];
 /* answer 포함 n개의 보기 */
 const options=(ans,pool,n=hard?4:3)=>shuffle([ans,...shuffle(pool.filter(x=>x!==ans)).slice(0,n-1)]);
+const nums=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
+const near=n=>options(n,nums(Math.max(0,n-3),n+3));
+const many=(e,n)=>Array(n).fill(e).join(' ');
+const rows=(e,n,off=0)=>{let h='';for(let i=0;i<n;i+=5){h+='<div>';for(let j=i;j<Math.min(i+5,n);j++)h+=`<span style="${j>=n-off?'opacity:.2':''}">${e}</span> `;h+='</div>'}return`<div class="pics" style="font-size:32px">${h}</div>`};
 
 function say(text,lang='ko-KR'){
   if(!('speechSynthesis'in window))return;
@@ -88,107 +131,165 @@ function beep(good){
   }catch(e){}
 }
 
-/* ───── 자료 ───── */
+/* ───────── 자료 ───────── */
 const CONS='ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ'.split('');
-const CNAME=['기역','니은','디귿','리을','미음','비읍','시옷','이응','지읒','치읓','키읔','티읕','피읖','히읗'];
-const FIRST=[['🐻','곰','ㄱ'],['🦋','나비','ㄴ'],['🐷','돼지','ㄷ','ㄷ'],['🦁','라이언','ㄹ'],['🎩','모자','ㅁ'],['🍌','바나나','ㅂ'],['🦁','사자','ㅅ'],['🦆','오리','ㅇ'],['🚗','자동차','ㅈ'],['📚','책','ㅊ'],['🐘','코끼리','ㅋ'],['🐰','토끼','ㅌ'],['🍇','포도','ㅍ'],['🦛','하마','ㅎ']]
-  .filter(x=>x[1]!=='라이언').concat([['📻','라디오','ㄹ']]);
-const WORDS=[['🦋','나비'],['🦁','사자'],['🦆','오리'],['🌳','나무'],['🍇','포도'],['🎩','모자'],['🥛','우유'],['🚂','기차'],['🍌','바나나'],['🍅','토마토'],['🦛','하마'],['🦊','여우'],['👖','바지'],['👅','혀'],['🥒','오이'],['🌶️','고추']].filter(x=>x[1].length>1);
 const VOW=['ㅏ','ㅑ','ㅓ','ㅕ','ㅗ','ㅛ','ㅜ','ㅠ','ㅡ','ㅣ'];
 const JUNG=[0,2,4,6,8,12,13,17,18,20], CHO={ㄱ:0,ㄴ:2,ㄷ:3,ㄹ:5,ㅁ:6,ㅂ:7,ㅅ:9,ㅇ:11,ㅈ:12,ㅊ:14,ㅋ:15,ㅌ:16,ㅍ:17,ㅎ:18};
 const syl=(c,v)=>String.fromCharCode(0xAC00+CHO[c]*588+JUNG[VOW.indexOf(v)]*28);
+const JONG={1:'ㄱ',4:'ㄴ',7:'ㄷ',8:'ㄹ',16:'ㅁ',17:'ㅂ',19:'ㅅ',21:'ㅇ'};
+const jongOf=c=>(c.charCodeAt(0)-0xAC00)%28;
+const addJong=(s,n)=>String.fromCharCode(s.charCodeAt(0)+n);
+const sylSet=()=>[pick(hard?Object.keys(CHO):['ㄱ','ㄴ','ㄷ','ㅁ','ㅂ','ㅅ','ㅇ']),pick(hard?VOW:['ㅏ','ㅓ','ㅗ','ㅜ','ㅣ']),Object.keys(JONG).map(Number).filter(j=>hard||j!==19&&j!==7)];
+const BAT=[['🐻','곰'],['🚪','문'],['⭐','별'],['🌙','달'],['⛰️','산'],['🌰','밤'],['👁️','눈'],['✋','손'],['🦶','발'],['⚽','공'],['🏠','집'],['📚','책'],['🍚','밥'],['👕','옷'],['🍉','수박'],['🎒','가방'],['✏️','연필'],['☂️','우산'],['🧦','양말'],['🦌','사슴']];
+const WORDS=[['🍉','수박'],['🎒','가방'],['✏️','연필'],['🍓','딸기'],['🦌','사슴'],['🐯','호랑이'],['🦖','공룡'],['⛄','눈사람'],['🎈','풍선'],['🧦','양말'],['🚗','자동차'],['🏥','병원'],['🐧','펭귄'],['🌻','해바라기'],['🧤','장갑'],['🐘','코끼리']];
+const WHO=[['🐻','곰이'],['🐰','토끼가'],['🐵','원숭이가'],['🐧','펭귄이'],['🐶','강아지가'],['🐱','고양이가']];
+const WHAT=[['🍉','수박을'],['🍓','딸기를'],['🥕','당근을'],['🍞','빵을'],['🐟','생선을'],['🍬','사탕을']];
 const ABC='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 const PHON={A:['🍎','apple'],B:['🐻','bear'],C:['🐱','cat'],D:['🐶','dog'],E:['🥚','egg'],F:['🐟','fish'],G:['🍇','grapes'],H:['🎩','hat'],I:['🍦','ice cream'],J:['🧃','juice'],K:['🪁','kite'],L:['🦁','lion'],M:['🌙','moon'],N:['👃','nose'],O:['🐙','octopus'],P:['🐷','pig'],Q:['👸','queen'],R:['🐰','rabbit'],S:['☀️','sun'],T:['🐯','tiger'],U:['☂️','umbrella'],V:['🎻','violin'],W:['🐳','whale'],Y:['🪀','yo-yo'],Z:['🦓','zebra']};
 const VOCAB=[['🐶','dog'],['🐱','cat'],['🐘','elephant'],['🐵','monkey'],['🐰','rabbit'],['🍎','apple'],['🍌','banana'],['🍓','strawberry'],['🥛','milk'],['🍞','bread'],['🚗','car'],['🚌','bus'],['✈️','airplane'],['⭐','star'],['🌙','moon'],['🌳','tree'],['🔴','red'],['🔵','blue'],['🟡','yellow'],['🟢','green']];
 const THINGS=['🍎','🍓','⭐','🐟','🎈','🚗','🐥','🍪','🌸','⚽'];
-const many=(e,n)=>Array(n).fill(e).join(' ');
-const nums=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
+const THEMES=[
+['🐶 동물',[['🐶','dog','강아지'],['🐱','cat','고양이'],['🐰','rabbit','토끼'],['🐘','elephant','코끼리'],['🐵','monkey','원숭이'],['🦁','lion','사자'],['🐷','pig','돼지'],['🐟','fish','물고기'],['🐦','bird','새']]],
+['🍎 음식',[['🍎','apple','사과'],['🍌','banana','바나나'],['🍓','strawberry','딸기'],['🍇','grapes','포도'],['🥛','milk','우유'],['🍞','bread','빵'],['🥚','egg','달걀'],['💧','water','물'],['🍚','rice','밥']]],
+['🔴 색깔',[['🔴','red','빨강'],['🔵','blue','파랑'],['🟡','yellow','노랑'],['🟢','green','초록'],['⚫','black','검정'],['⚪','white','하양']]],
+['🖐️ 몸',[['👁️','eye','눈'],['👃','nose','코'],['👄','mouth','입'],['👂','ear','귀'],['✋','hand','손'],['🦶','foot','발']]],
+['🚗 탈것·자연',[['🚗','car','자동차'],['🚌','bus','버스'],['✈️','airplane','비행기'],['🚢','ship','배'],['⭐','star','별'],['🌙','moon','달'],['☀️','sun','해'],['🌳','tree','나무'],['🌸','flower','꽃']]]];
+const ALL=THEMES.flatMap(t=>t[1]);
+const STORY=[
+['🍎',(a,b)=>`사과 ${a}개 중에서 ${b}개를 먹었어요. 몇 개 남았을까요?`],
+['🎈',(a,b)=>`풍선 ${a}개 중에서 ${b}개가 날아갔어요. 몇 개 남았을까요?`],
+['🐥',(a,b)=>`병아리 ${a}마리 중에서 ${b}마리가 집에 갔어요. 몇 마리 남았을까요?`],
+['🍪',(a,b)=>`쿠키 ${a}개가 있는데 친구에게 ${b}개를 줬어요. 몇 개 남았을까요?`],
+['🚗',(a,b)=>`자동차 ${a}대 중에서 ${b}대가 떠났어요. 몇 대 남았을까요?`]];
+const STICKERS='🦄 🐶 🐱 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🐧 🐥 🦉 🐢 🐙 🦋 🐞 🐳 🐬 🦕 🦖 🌈 ⭐ 🌙 🌞 🌸 🌻 🍀 🍓 🍉 🍒 🍦 🍩 🧁 🍭 🎈 🎁 🎀 ⚽ 🚀 🚗 🚂 🚁 ⛵ 👑 💎 🎵 🏰 🦒 🐘 🦀 🐠'.split(' ');
 
-/* ───── 문제 생성: {q, html, speak, lang, choices, answer, text} ───── */
-const quiz={
-  cons(){const i=rnd(14);return{q:'잘 듣고 글자를 찾아요',html:'<div class="big">👂</div>',speak:CNAME[i],choices:options(CONS[i],CONS),answer:CONS[i]}},
-  first(){const [e,w,c]=pick(FIRST);return{q:'첫소리 글자는 무엇일까요?',html:`<div class="big">${e}</div><div class="sub">${w}</div>`,speak:w,choices:options(c,CONS),answer:c}},
-  make(){const c=pick(hard?Object.keys(CHO):['ㄱ','ㄴ','ㄷ','ㅁ','ㅂ','ㅅ','ㅇ']),vs=hard?VOW:['ㅏ','ㅓ','ㅗ','ㅜ','ㅣ'],v=pick(vs),a=syl(c,v);return{q:'두 글자를 합치면?',html:`<div class="big">${c} + ${v}</div>`,speak:a,choices:options(a,[...vs.map(x=>syl(c,x)),syl('ㅎ',v),syl('ㅁ',v)].filter((x,i,s)=>s.indexOf(x)===i)),answer:a}},
-  count(){const n=range(1,hard?15:10),e=pick(THINGS);return{q:'모두 몇 개일까요?',html:`<div class="pics">${many(e,n)}</div>`,speak:'모두 몇 개일까요?',choices:options(n,nums(Math.max(1,n-3),n+3)),answer:n}},
-  more(){const max=hard?12:8;let a=range(1,max),b;do{b=range(1,max)}while(a===b);const e=pick(THINGS),less=hard&&Math.random()<.5,q=less?'더 적은 쪽은?':'더 많은 쪽은?';const A=many(e,a),B=many(e,b);return{q,html:'<div class="big">⚖️</div>',speak:q,choices:[A,B],answer:(less?a<b:a>b)?A:B,cls:'pics'}},
-  split(){const t=range(3,hard?10:5),a=range(1,t-1),e=pick(THINGS);return{q:`${t}개가 되려면 몇 개 더 필요할까요?`,html:`<div class="pics">${many(e,a)} ${many('⬜',t-a)}</div><div class="sub">${a} + ? = ${t}</div>`,speak:`${t}개가 되려면 몇 개 더 필요할까요?`,choices:options(t-a,nums(1,9)),answer:t-a}},
-  calc(){const max=hard?10:5,e=pick(THINGS),minus=Math.random()<.4;let a,b,ans,html;
-    if(minus){a=range(2,max);b=range(1,a-1);ans=a-b;html=`<div class="pics">${many(e,a-b)} <span style="opacity:.2">${many(e,b)}</span></div><div class="sub">${a} − ${b} = ?</div>`}
-    else{a=range(1,max-1);b=range(1,max-a);ans=a+b;html=`<div class="pics">${many(e,a)}</div><div class="sub">➕</div><div class="pics">${many(e,b)}</div><div class="sub">${a} + ${b} = ?</div>`}
-    return{q:minus?'몇 개가 남을까요?':'모두 몇 개일까요?',html,speak:minus?'몇 개가 남을까요?':'모두 몇 개일까요?',choices:options(ans,nums(1,10)),answer:ans}},
-  pattern(){const [a,b,c]=shuffle(['🔴','🔵','🟡','🟢','⭐','❤️','🌙']);const unit=pick(hard?[[a,b,c],[a,a,b],[a,b,b]]:[[a,b]]);const seq=Array.from({length:7},(_,i)=>unit[i%unit.length]);const ans=seq.pop();return{q:'다음에 올 것은?',html:`<div class="pics">${seq.join(' ')} ❓</div>`,speak:'다음에 올 것은 무엇일까요?',choices:options(ans,[a,b,c,'❤️','⭐','🌙'].filter((x,i,s)=>s.indexOf(x)===i)),answer:ans}},
-  letter(){const a=pick(hard?ABC:ABC.slice(0,13));const f=hard?x=>x.toLowerCase():x=>x;return{q:'잘 듣고 알파벳을 찾아요',html:'<div class="big">👂</div>',speak:a,lang:'en-US',choices:options(f(a),ABC.map(f)),answer:f(a)}},
-  phonics(){const a=pick(Object.keys(PHON)),[e,w]=PHON[a];return{q:'어떤 글자로 시작할까요?',html:`<div class="big">${e}</div><div class="sub">${w}</div>`,speak:w,lang:'en-US',choices:options(a,ABC),answer:a}},
-  vocab(){const [e,w]=pick(VOCAB);return{q:'잘 듣고 그림을 찾아요',html:`<div class="big">👂</div>${hard?'':`<div class="sub">${w}</div>`}`,speak:w,lang:'en-US',choices:options(e,VOCAB.map(x=>x[0])),answer:e}},
-};
-
-const TABS=[
-  {name:'한글',c:'#ef6f6c',games:[['cons','👂','소리 듣고 찾기'],['first','🐻','첫소리 찾기'],['make','🧩','글자 만들기'],['word','🦋','낱말 만들기'],['traceKo','✏️','따라 쓰기']]},
-  {name:'수학',c:'#3f8efc',games:[['count','🍎','세어 보기'],['more','⚖️','많다 적다'],['split','🤲','모으기'],['calc','➕','더하기 빼기'],['pattern','🔁','규칙 찾기'],['traceNum','✏️','숫자 쓰기']]},
-  {name:'English',c:'#2fae74',games:[['letter','👂','Listen ABC'],['phonics','🐱','첫 글자 찾기'],['vocab','🖼️','단어와 그림'],['memory','🃏','Aa 짝 맞추기'],['traceEn','✏️','ABC 쓰기']]},
-];
-
-function paint(){
-  document.documentElement.style.setProperty('--c',TABS[tab].c);
+/* ───────── 기록: 게임별 푼 문제·정답·틀린 문제 ───────── */
+/* stats[게임]={n:푼 문제, ok:한 번에 맞힘, f:끝낸 판, m:{문제:{c:틀린 횟수, due:다시 낼 횟수, p:다시 낼 때 쓸 값, t:시각}}} */
+const gs=k=>{const s=stats[k]||(stats[k]={});s.n=s.n||0;s.ok=s.ok||0;s.m=s.m||{};return s};
+const saveStats=()=>store.set('kid-stats',stats);
+function logWrong(k,prob){
+  if(!G[k]||G[k].nostat)return;
+  const s=gs(k);s.n++;
+  const e=s.m[prob.id]||(s.m[prob.id]={c:0});
+  e.c++;e.t=Date.now();
+  if(prob.p!=null){e.due=2;e.p=prob.p} /* 두 번 연속 맞힐 때까지 다시 낸다 */
+  const ks=Object.keys(s.m);
+  if(ks.length>40)ks.filter(x=>!(s.m[x].due>0)).sort((a,b)=>(s.m[a].t||0)-(s.m[b].t||0)).slice(0,ks.length-40).forEach(x=>delete s.m[x]);
+  saveStats();
 }
-function home(){
-  if('speechSynthesis'in window)speechSynthesis.cancel();
-  paint();
-  app.innerHTML=`<header><h1>🌈 꼬마 배움 놀이터</h1><div class="stars">⭐ ${stars}</div></header>
-  <nav class="tabs">${TABS.map((t,i)=>`<button data-tab="${i}" style="--c:${t.c}" aria-selected="${i===tab}">${t.name}</button>`).join('')}</nav>
-  <div class="menu">${TABS[tab].games.map(([k,e,n])=>`<button data-game="${k}"><i>${e}</i>${n}</button>`).join('')}</div>
-  <div class="opt"><button id="lv">난이도: ${hard?'도전 🔥':'쉬움 🌱'}</button></div>`;
-  app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=+b.dataset.tab;home()});
-  app.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>start(b.dataset.game));
-  app.querySelector('#lv').onclick=()=>{hard=!hard;store.set('kid-hard',hard);home()};
+function logRight(k,prob,missed){
+  if(missed||!G[k]||G[k].nostat)return;
+  const s=gs(k);s.n++;s.ok++;
+  const e=s.m[prob.id];
+  if(e&&e.due>0&&--e.due===0)delete e.p;
+  saveStats();
 }
-let run=0; /* 화면을 벗어나면 예약된 동작 취소 */
+const dueList=k=>Object.entries((stats[k]&&stats[k].m)||{}).filter(([,e])=>e.due>0&&e.p!=null);
+/* 틀렸던 문제가 남아 있으면 절반 이상 확률로 그 문제를 다시 낸다 */
+function retryP(k,S){
+  const d=dueList(k).filter(([id])=>!S.used.has(id));
+  return d.length&&Math.random()<.6?pick(d)[1].p:null;
+}
+const unclaimed=()=>Math.max(0,Math.floor(stars/STEP)-stickers.length);
+
+/* ───────── 화면 틀 ───────── */
+let run=0, curTotal=ROUNDS; /* run: 화면을 벗어나면 예약된 동작 취소 */
 const later=(fn,ms)=>{const id=run;setTimeout(()=>{if(id===run)fn()},ms)};
+const hush=()=>{if('speechSynthesis'in window)speechSynthesis.cancel()};
 function shell(i,body){
-  app.innerHTML=`<div class="bar"><button id="back" aria-label="처음으로">🏠</button><div class="dots">${'●'.repeat(i)}${'○'.repeat(ROUNDS-i)}</div><button id="spk" aria-label="다시 듣기">🔊</button></div>${body}<div class="msg" id="msg"></div>`;
-  app.querySelector('#back').onclick=()=>{run++;home()};
+  app.innerHTML=`<div class="bar"><button id="back" aria-label="처음으로">🏠</button><div class="dots">${'●'.repeat(i)}${'○'.repeat(Math.max(0,curTotal-i))}</div><button id="spk" aria-label="다시 듣기">🔊</button></div>${body}<div class="msg" id="msg"></div>`;
+  app.querySelector('#back').onclick=home;
 }
-function win(i,next,speakText,lang){
-  stars++;store.set('kid-stars',stars);beep(true);
-  app.querySelector('#msg').textContent=pick(['참 잘했어요! 🎉','딩동댕! ⭐','최고예요! 👍','멋져요! 💖']);
-  if(speakText)say(speakText,lang);
-  later(()=>i+1<ROUNDS?next(i+1):finish(next),1400);
+function page(title,body){
+  app.innerHTML=`<div class="bar"><button id="back" aria-label="처음으로">🏠</button><div class="dots title">${title}</div></div>${body}<div class="msg" id="msg"></div>`;
+  app.querySelector('#back').onclick=home;
 }
 function miss(el){
   beep(false);app.querySelector('#msg').textContent='괜찮아요, 다시 해봐요 😊';
   el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');
 }
-function finish(next){
-  app.innerHTML=`<div class="end"><div class="big">🏆</div><p class="q">다 풀었어요!<br>⭐ ${stars}</p><div class="row"><button id="again">한 번 더</button><button id="back">🏠 처음으로</button></div></div>`;
-  say('다 풀었어요. 정말 잘했어요!');
-  app.querySelector('#again').onclick=()=>next(0);
-  app.querySelector('#back').onclick=()=>{run++;home()};
+/* 보기 버튼: 두 번 틀리면 정답에 표시 */
+function answers(list,ans,onRight,onWrong){
+  const box=app.querySelector('.choices');let wrong=0,done=false;
+  box.innerHTML=list.map(c=>`<button>${c}</button>`).join('');
+  const bs=[...box.children];
+  bs.forEach((b,j)=>b.onclick=()=>{
+    if(done||b.classList.contains('no'))return;
+    if(list[j]===ans){done=true;b.classList.add('ok');onRight()}
+    else{miss(b);b.classList.add('no');if(onWrong)onWrong();if(++wrong>=2&&list.indexOf(ans)>=0)bs[list.indexOf(ans)].classList.add('hint')}
+  });
+  return bs;
+}
+function win(i,next,done,text,lang){
+  stars++;store.set('kid-stars',stars);beep(true);
+  app.querySelector('#msg').textContent=pick(['참 잘했어요! 🎉','딩동댕! ⭐','최고예요! 👍','멋져요! 💖']);
+  if(text)say(text,lang);
+  later(()=>i+1<curTotal?next(i+1):done(),1400);
+}
+function finish(again,key){
+  if(key&&G[key]){const s=gs(key);s.f=(s.f||0)+1;saveStats()}
+  const left=unclaimed();
+  app.innerHTML=`<div class="end"><div class="big">🏆</div><p class="q">다 풀었어요!<br>⭐ ${stars}</p>${left?'<p class="q" style="color:#d9661f">🎁 새 스티커를 받을 수 있어요!</p>':`<p class="q" style="font-size:18px">🧸 스티커까지 ⭐ ${STEP-stars%STEP}개 더!</p>`}<div class="row">${left?'<button id="stk" class="gold">🧸 스티커 붙이기</button>':''}<button id="again">한 번 더</button><button id="back">🏠 처음으로</button></div></div>`;
+  say(left?'다 풀었어요. 새 스티커를 받을 수 있어요!':'다 풀었어요. 정말 잘했어요!');
+  app.querySelector('#again').onclick=again;
+  app.querySelector('#back').onclick=home;
+  if(left)app.querySelector('#stk').onclick=()=>stickerBoard();
 }
 
-function start(key){
-  run++;
-  if(key==='word')return wordGame(0);
-  if(key==='memory')return memoryGame();
-  if(key.startsWith('trace'))return traceGame(key,0);
-  let last;
-  const round=i=>{
-    let p,t=0;do{p=quiz[key]()}while(p.q+p.answer+p.html===last&&++t<9);last=p.q+p.answer+p.html;
-    shell(i,`<p class="q">${p.q}</p><div class="board">${p.html}</div><div class="choices" style="--n:${p.choices.length===4?2:p.choices.length}">${p.choices.map(c=>`<button class="${p.cls?'text':''}">${c}</button>`).join('')}</div>`);
-    const again=()=>say(p.speak,p.lang);
-    app.querySelector('#spk').onclick=again;again();
-    let wrong=0,done=false;
-    const btns=[...app.querySelectorAll('.choices button')];
-    btns.forEach((b,j)=>b.onclick=()=>{
-      if(done||b.classList.contains('no'))return;
-      if(p.choices[j]===p.answer){done=true;b.classList.add('ok');win(i,round,typeof p.answer==='number'?String(p.answer):null)}
-      else{miss(b);b.classList.add('no');if(++wrong>=2)btns[p.choices.indexOf(p.answer)].classList.add('hint')}
-    });
+/* 한 판(5문제) 진행: 각 게임은 round(i, p, R, S)를 가진다.
+   p가 있으면 그 문제(틀렸던 문제)를 다시 내고, 없으면 새로 만든다. */
+function play(key,i=0,S){
+  run++;hush();
+  if(!S)S={used:new Set(),total:ROUNDS};
+  curTotal=S.total;
+  let k=key,p=null;
+  if(S.queue)({k,p}=S.queue[i]);else p=retryP(k,S);
+  let missed=false,prob=null;
+  const again=()=>S.queue?retryMinus():play(key);
+  const R={
+    used:id=>S.used.has(id),
+    set(id,pp){prob={id,p:pp};S.used.add(id)},
+    wrong(){if(missed||!prob)return;missed=true;logWrong(k,prob)},
+    right(text,lang){if(prob)logRight(k,prob,missed);win(i,n=>play(key,n,S),()=>finish(again,S.queue?null:key),text,lang)}
   };
-  round(0);
+  G[k].round(i,p,R,S);
 }
+/* 새 문제를 만들되 이번 판에 나온 문제는 피한다 */
+function fresh(R,gen,id){let x,t=0;do{x=gen()}while(R.used(id(x))&&++t<12);return x}
+const mid=([a,b])=>`${a} − ${b}`;
 
-function wordGame(i){
-  const [e,w]=pick(WORDS),ch=[...w];
+/* ───────── 보기 고르기 문제 ───────── */
+const QUIZ={
+  cons(){const [c,v,js]=sylSet(),b=syl(c,v),all=js.map(j=>addJong(b,j)),a=pick(all);return{id:`받침 소리 「${a}」`,q:'잘 듣고 받침 글자를 찾아요',html:'<div class="big">👂</div>',speak:a,choices:options(a,all),answer:a}},
+  first(){const [e,w]=pick(BAT),ch=[...w];let i=ch.length-1;while(!jongOf(ch[i]))i--;const j=jongOf(ch[i]),shown=ch.map((c,k)=>k===i?addJong(c,-j):c).join('');return{id:`${w} (받침 ${JONG[j]})`,q:'빠진 받침은 무엇일까요?',html:`<div class="big">${e}</div><div class="sub">${shown}</div>`,speak:w,choices:options(JONG[j],Object.values(JONG)),answer:JONG[j]}},
+  make(){const [c,v,js]=sylSet(),j=pick(js),a=addJong(syl(c,v),j),other=pick(VOW.filter(x=>x!==v));return{id:`${c}+${v}+${JONG[j]} → ${a}`,q:'세 글자를 합치면?',html:`<div class="big" style="font-size:64px">${c} + ${v} + ${JONG[j]}</div>`,speak:a,choices:options(a,[...js.map(x=>addJong(syl(c,v),x)),addJong(syl(c,other),j)]),answer:a}},
+  count(){const n=hard?range(15,30):range(8,20),e=pick(THINGS);return{id:`${n}개 세기`,q:'모두 몇 개일까요?',html:rows(e,n),speak:'모두 몇 개일까요?',choices:near(n),answer:n}},
+  more(){const lo=hard?10:1,hi=hard?99:30,a=range(lo,hi);let b;do{b=range(lo,hi)}while(a===b);const less=Math.random()<.5,q=less?'더 작은 수는?':'더 큰 수는?';return{id:`${a}, ${b} 중 ${less?'작은':'큰'} 수`,q,html:'<div class="big">⚖️</div>',speak:q,choices:[a,b],answer:less?Math.min(a,b):Math.max(a,b)}},
+  split(){const t=hard?range(11,20):range(6,10),a=range(1,t-1);return{id:`${a} + ? = ${t}`,q:'빈칸에 알맞은 수는?',html:`<div class="big" style="font-size:60px">${a} + ? = ${t}</div>`,speak:'빈칸에 알맞은 수는 무엇일까요?',choices:near(t-a),answer:t-a}},
+  plus(){const e=pick(THINGS);
+    if(hard){const a=range(2,9),b=range(2,9),c=range(1,9),n=a+b+c;return{id:`${a} + ${b} + ${c}`,q:'세 수를 더해요',html:`<div class="big" style="font-size:56px">${a} + ${b} + ${c}</div>`,speak:'모두 더하면 얼마일까요?',choices:near(n),answer:n}}
+    const a=range(3,10),b=range(2,10),n=a+b;return{id:`${a} + ${b}`,q:'모두 몇 개일까요?',html:`${rows(e,a)}<div class="sub">➕</div>${rows(e,b)}<div class="sub">${a} + ${b} = ?</div>`,speak:'모두 몇 개일까요?',choices:near(n),answer:n}},
+  pattern(){
+    if(!hard&&Math.random()<.5){const [a,b,c]=shuffle(['🔴','🔵','🟡','🟢','⭐','❤️','🌙']),u=pick([[a,b,c],[a,a,b],[a,b,b]]),seq=Array.from({length:7},(_,i)=>u[i%3]),ans=seq.pop();return{id:`${seq.join('')} → ${ans}`,q:'다음에 올 것은?',html:`<div class="pics">${seq.join(' ')} ❓</div>`,speak:'다음에 올 것은 무엇일까요?',choices:options(ans,[a,b,c,'❤️','⭐','🌙'].filter((x,i,s)=>s.indexOf(x)===i)),answer:ans}}
+    const d=pick(hard?[2,5,10,-1]:[1,2]),s=d<0?range(10,20):range(1,10),seq=[0,1,2,3].map(i=>s+d*i),n=s+d*4;return{id:`${seq.join(', ')}, ?`,q:'다음에 올 수는?',html:`<div class="sub" style="font-size:36px">${seq.join(', ')}, ?</div>`,speak:'다음에 올 수는 무엇일까요?',choices:near(n),answer:n}},
+  letter(){const a=pick(hard?ABC:ABC.slice(0,13)),f=hard?x=>x.toLowerCase():x=>x;return{id:`알파벳 ${f(a)}`,q:'잘 듣고 알파벳을 찾아요',html:'<div class="big">👂</div>',speak:a,lang:'en-US',choices:options(f(a),ABC.map(f)),answer:f(a)}},
+  phonics(){const a=pick(Object.keys(PHON)),[e,w]=PHON[a];return{id:`${w} → ${a}`,q:'어떤 글자로 시작할까요?',html:`<div class="big">${e}</div><div class="sub">${w}</div>`,speak:w,lang:'en-US',choices:options(a,ABC),answer:a}},
+  vocab(){const [e,w]=pick(VOCAB);return{id:`${e} ${w}`,q:'잘 듣고 그림을 찾아요',html:`<div class="big">👂</div>${hard?'':`<div class="sub">${w}</div>`}`,speak:w,lang:'en-US',choices:options(e,VOCAB.map(x=>x[0])),answer:e}},
+};
+function quizRound(k){return(i,p,R)=>{
+  const pr=p&&p.choices?{...p,choices:shuffle(p.choices)}:fresh(R,QUIZ[k],x=>x.id);
+  const {id,...keep}=pr;R.set(id,keep);
+  shell(i,`<p class="q">${pr.q}</p><div class="board">${pr.html}</div><div class="choices" style="--n:${pr.choices.length===4?2:pr.choices.length}"></div>`);
+  const hear=()=>say(pr.speak,pr.lang);app.querySelector('#spk').onclick=hear;hear();
+  answers(pr.choices,pr.answer,()=>R.right(typeof pr.answer==='number'?String(pr.answer):null),R.wrong);
+}}
+/* 다시 낼 때 id도 함께 보관 */
+const quizRoundWithId=k=>{const r=quizRound(k);return(i,p,R,S)=>r(i,p,{...R,set(id,keep){R.set(id,{...keep,id})}},S)};
+
+/* ───────── 한글 ───────── */
+function wordRound(i,p,R){
+  const [e,w]=p||fresh(R,()=>pick(WORDS),x=>x[1]),ch=[...w];
+  R.set(w,[e,w]);
   const extra=shuffle([...new Set(WORDS.flatMap(x=>[...x[1]]))].filter(c=>!ch.includes(c))).slice(0,hard?3:1);
   const tiles=shuffle([...ch,...extra]);
   shell(i,`<p class="q">글자를 순서대로 눌러요</p><div class="board"><div class="big">${e}</div><div class="slots">${ch.map(()=>'<span></span>').join('')}</div></div><div class="choices" style="--n:3">${tiles.map(c=>`<button>${c}</button>`).join('')}</div>`);
@@ -197,16 +298,142 @@ function wordGame(i){
   app.querySelectorAll('.choices button').forEach((b,j)=>b.onclick=()=>{
     if(pos>=ch.length||b.classList.contains('ok'))return;
     if(tiles[j]===ch[pos]){slots[pos].textContent=ch[pos];b.classList.add('ok');pos++;
-      if(pos===ch.length)win(i,wordGame,w);else say(tiles[j]);}
-    else miss(b);
+      if(pos===ch.length)R.right(w);else say(tiles[j]);}
+    else{miss(b);R.wrong()}
   });
 }
+/* 읽고 그림 찾기: 문장은 스스로 읽고, 🔊 를 누르면 들려줌 */
+function readRound(i,p,R){
+  const [a,b,c,d]=p||fresh(R,()=>{const [s,s2]=shuffle(nums(0,WHO.length-1)),[o,o2]=shuffle(nums(0,WHAT.length-1));return[s,o,s2,o2]},x=>`${WHO[x[0]][1]} ${WHAT[x[1]][1]} 먹어요`);
+  const s=WHO[a],o=WHAT[b],s2=WHO[c],o2=WHAT[d],text=`${s[1]} ${o[1]} 먹어요`,ans=s[0]+o[0];
+  R.set(text,[a,b,c,d]);
+  shell(i,`<p class="q">읽고 알맞은 그림을 찾아요</p><div class="board"><div class="sub" style="font-size:34px;word-break:keep-all">${text}</div></div><div class="choices" style="--n:2"></div>`);
+  app.querySelector('#spk').onclick=()=>say(text);
+  answers(shuffle([ans,s2[0]+o[0],s[0]+o2[0],s2[0]+o2[0]]),ans,()=>R.right(text),R.wrong);
+}
 
+/* ───────── 빼기 5종 ───────── */
+/* 덜어내기: 기본은 직접 눌러서 덜어낸 뒤 답 고르기 (뒤로 갈수록 수가 커짐) */
+function takeRound(i,p,R){
+  const [a,b]=p||fresh(R,()=>{const a=hard?range(11,20):i<2?range(3,6):range(6,10);return[a,range(1,hard?9:a-1)]},mid);
+  R.set(mid([a,b]),[a,b]);
+  const e=pick(THINGS),n=a-b,talk=hard?`${a} 빼기 ${b}는 얼마일까요?`:`${b}개를 눌러서 없애 보세요`;
+  shell(i,`<p class="q">${hard?'몇 개가 남을까요?':`${b}개를 눌러서 없애요`}</p><div class="board"><div id="items" style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;font-size:38px">${Array.from({length:a},()=>`<span>${e}</span>`).join('')}</div><div class="sub">${a} − ${b} = ?</div></div><div class="choices" style="--n:${hard?2:3}"></div>`);
+  app.querySelector('#spk').onclick=()=>say(talk);say(talk);
+  const items=[...app.querySelectorAll('#items span')];
+  const ask=onWrong=>answers(near(n),n,()=>R.right(`${a} 빼기 ${b}는 ${n}`),onWrong);
+  if(hard)return ask(()=>{R.wrong();items.slice(n).forEach(x=>x.style.opacity=.2)});
+  let gone=0;
+  items.forEach(s=>s.onclick=()=>{
+    if(gone>=b||s.dataset.gone)return;
+    s.dataset.gone=1;s.style.opacity=.15;say(String(++gone));
+    if(gone===b){app.querySelector('.q').textContent='이제 몇 개가 남았을까요?';ask(R.wrong)}
+  });
+}
+/* 개구리가 뒤로 뛰기 */
+function hopRound(i,p,R){
+  const [a,b]=p||fresh(R,()=>{const a=hard?range(11,20):i<2?range(3,6):range(5,10);return[a,range(1,hard?9:Math.min(5,a-1))]},mid);
+  R.set(mid([a,b]),[a,b]);
+  const n=a-b,max=a>10?20:10,talk=`개구리가 ${a}에서 뒤로 ${b}칸 뛰어요`;
+  shell(i,`<p class="q">뒤로 ${b}칸 뛰어요</p><div class="board"><div id="line" style="display:grid;grid-template-columns:repeat(${max>10?7:6},${max>10?38:44}px);gap:6px"></div><div class="sub">${a} − ${b} = ?</div></div><div class="opt"><button id="hop">🐸 뒤로 한 칸</button></div><div class="choices" style="--n:${hard?2:3}"></div>`);
+  app.querySelector('#spk').onclick=()=>say(talk);say(talk);
+  let at=a,left=b;
+  const draw=()=>{app.querySelector('#line').innerHTML=nums(0,max).map(k=>`<span style="height:52px;border-radius:12px;background:${k===a?'#ffe3a3':'#eef4ff'};font-size:18px;font-weight:800;line-height:22px;padding-top:4px">${k}<br>${k===at?'🐸':''}</span>`).join('')};
+  draw();
+  const hop=app.querySelector('#hop');
+  hop.onclick=()=>{
+    if(!left)return;
+    at--;left--;draw();say(String(b-left));
+    if(!left){hop.parentNode.remove();app.querySelector('.q').textContent='개구리는 몇에 있을까요?';answers(near(n),n,()=>R.right(`${a} 빼기 ${b}는 ${n}`),R.wrong)}
+  };
+}
+/* 짝을 지어 보고 차이 찾기 */
+function diffRound(i,p,R){
+  const [a,b]=p||fresh(R,()=>{const a=hard?range(7,10):range(3,7);return[a,range(1,a-1)]},mid);
+  R.set(mid([a,b]),[a,b]);
+  const n=a-b,[e,f]=shuffle(THINGS),talk='윗줄이 몇 개 더 많을까요?';
+  const row=(x,c)=>`<div style="display:grid;grid-template-columns:repeat(10,30px);font-size:25px">${`<span>${x}</span>`.repeat(c)}</div>`;
+  shell(i,`<p class="q">윗줄이 몇 개 더 많을까요?</p><div class="board">${row(e,a)}${row(f,b)}<div class="sub">${a} − ${b} = ?</div></div><div class="choices" style="--n:${hard?2:3}"></div>`);
+  app.querySelector('#spk').onclick=()=>say(talk);say(talk);
+  answers(near(n),n,()=>R.right(`${n}개 더 많아요`),R.wrong);
+}
+/* 이야기로 빼기 */
+function storyRound(i,p,R){
+  const [a,b,si]=p||fresh(R,()=>{const a=hard?range(11,18):range(4,9);return[a,range(1,hard?8:a-1),rnd(STORY.length)]},mid);
+  R.set(mid([a,b]),[a,b,si]);
+  const [e,tell]=STORY[si]||STORY[0],n=a-b,text=tell(a,b);
+  shell(i,`<p class="q" style="line-height:1.5">${text}</p><div class="board"><div id="items" style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;font-size:36px">${`<span>${e}</span>`.repeat(a)}</div></div><div class="choices" style="--n:${hard?2:3}"></div>`);
+  app.querySelector('#spk').onclick=()=>say(text);say(text);
+  const show=()=>[...app.querySelectorAll('#items span')].slice(n).forEach(x=>x.style.opacity=.2);
+  answers(near(n),n,()=>{show();R.right(`${a} 빼기 ${b}는 ${n}`)},()=>{show();R.wrong()});
+}
+/* 식으로 연습: 1 빼기 → 2 빼기 → 점점 크게. 틀리면 점 그림 도움 */
+function drillRound(i,p,R){
+  const [a,b]=p||fresh(R,()=>{const a=hard?range(10,20):range(3+i,6+i);return[a,hard?range(2,9):i<2?i+1:range(1,a-1)]},mid);
+  R.set(mid([a,b]),[a,b]);
+  const n=a-b,text=`${a} 빼기 ${b}는 얼마일까요?`;
+  shell(i,`<p class="q">빼기를 해요</p><div class="board"><div class="big" style="font-size:72px">${a} − ${b}</div><div id="help"></div></div><div class="choices" style="--n:${hard?2:3}"></div>`);
+  app.querySelector('#spk').onclick=()=>say(text);say(text);
+  answers(near(n),n,()=>R.right(`${a} 빼기 ${b}는 ${n}`),()=>{R.wrong();app.querySelector('#help').innerHTML=rows('🔵',a,b)});
+}
+function minusMenu(){
+  run++;hush();tab=1;paint();
+  const subs=G.minus.sub,due=subs.reduce((s,k)=>s+dueList(k).length,0);
+  page('➖ 빼기',`<div class="menu">${subs.map(k=>`<button data-game="${k}"><i>${G[k].e}</i>${G[k].s}</button>`).join('')}${due?`<button id="redo" style="--c:#ffc93c"><i>🔁</i>틀린 문제<small>${due}개 다시 풀기</small></button>`:''}</div>`);
+  app.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>openGame(b.dataset.game));
+  if(due)app.querySelector('#redo').onclick=retryMinus;
+  say('어떤 빼기를 해 볼까요?');
+}
+/* 빼기 5종에서 틀린 문제만 모아 풀기 */
+function retryMinus(){
+  const q=shuffle(G.minus.sub.flatMap(k=>dueList(k).map(([,e])=>({k,p:e.p})))).slice(0,ROUNDS);
+  if(!q.length)return minusMenu();
+  play('minus',0,{used:new Set(),total:q.length,queue:q});
+}
+
+/* ───────── 따라 쓰기: 흐린 글자를 60% 이상 덮으면 성공 ───────── */
+function traceRound(key){return(i,p,R,S)=>{
+  const pool=key==='traceKo'?['곰','문','별','달','산','밤','눈','손','발','공','집','책','밥','옷','꽃','닭']:key==='traceEn'?ABC:nums(10,hard?99:20).map(String);
+  S.list=S.list||shuffle(pool).slice(0,ROUNDS);
+  let ch=S.list[i];if(key==='traceEn'&&hard)ch=ch.toLowerCase();
+  R.set(ch,null);
+  const lang=key==='traceEn'?'en-US':'ko-KR';
+  const size=key==='traceNum'?250:300,width=key==='traceEn'?38:28;
+  shell(i,`<p class="q">손가락으로 따라 써요</p><canvas width="420" height="420"></canvas><div class="row"><button id="clr">지우기</button></div>`);
+  app.querySelector('#spk').onclick=()=>say(ch,lang);say(ch,lang);
+  const make=()=>{const c=document.createElement('canvas');c.width=c.height=420;return c.getContext('2d',{willReadFrequently:true})};
+  const cv=app.querySelector('canvas'),g=cv.getContext('2d'),m=make(),k=make();
+  if(!g||!m||!k)return;
+  const glyph=(c,color)=>{c.font=`bold ${size}px "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillStyle=color;c.fillText(ch,210,225)};
+  glyph(m,'#000');
+  const target=m.getImageData(0,0,420,420).data;
+  k.lineWidth=width;k.lineCap=k.lineJoin='round';k.strokeStyle=TABS[tab].c;
+  const draw=()=>{g.clearRect(0,0,420,420);glyph(g,'#eadfcb');g.drawImage(k.canvas,0,0)};
+  draw();
+  let last=null,done=false;
+  const at=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*420/r.width,(e.clientY-r.top)*420/r.height]};
+  const line=(a,b)=>{k.beginPath();k.moveTo(...a);k.lineTo(b[0]+.1,b[1]);k.stroke();draw()};
+  cv.onpointerdown=e=>{if(done)return;cv.setPointerCapture(e.pointerId);last=at(e);line(last,last)};
+  cv.onpointermove=e=>{if(!last||done)return;const p=at(e);line(last,p);last=p};
+  cv.onpointerup=cv.onpointercancel=()=>{
+    if(!last||done)return;last=null;
+    const d=k.getImageData(0,0,420,420).data;let need=0,hit=0,used=0,out=0;
+    for(let q=3;q<d.length;q+=16){const t=target[q]>128,u=d[q]>128;if(t){need++;if(u)hit++}if(u){used++;if(!t)out++}}
+    if(need&&hit/need>=.6){
+      if(out/used>.65){miss(cv);k.clearRect(0,0,420,420);draw();return}
+      done=true;R.right(ch,lang);
+    }
+  };
+  app.querySelector('#clr').onclick=()=>{if(done)return;k.clearRect(0,0,420,420);draw()};
+}}
+
+/* ───────── 알파벳 짝 맞추기 ───────── */
 function memoryGame(){
+  run++;hush();
   const n=hard?6:4;
   const deck=shuffle(shuffle(ABC).slice(0,n).flatMap(a=>[{a,t:a},{a,t:a.toLowerCase()}]));
-  app.innerHTML=`<div class="bar"><button id="back">🏠</button><div class="dots">큰 글자 ↔ 작은 글자</div></div><div class="cards">${deck.map(()=>'<button class="back">?</button>').join('')}</div><div class="msg" id="msg"></div>`;
-  app.querySelector('#back').onclick=()=>{run++;home()};
+  app.innerHTML=`<div class="bar"><button id="back">🏠</button><div class="dots title">큰 글자 ↔ 작은 글자</div></div><div class="cards">${deck.map(()=>'<button class="back">?</button>').join('')}</div><div class="msg" id="msg"></div>`;
+  app.querySelector('#back').onclick=home;
   let open=[],found=0,lock=false;
   const cards=[...app.querySelectorAll('.cards button')];
   const hide=j=>{cards[j].className='back';cards[j].textContent='?'};
@@ -217,49 +444,198 @@ function memoryGame(){
     const [x,y]=open;open=[];
     if(deck[x].a===deck[y].a){
       cards[x].className=cards[y].className='ok';beep(true);
-      if(++found===n){stars+=ROUNDS;store.set('kid-stars',stars);later(()=>finish(()=>{run++;memoryGame()}),1200)}
+      if(++found===n){stars+=ROUNDS;store.set('kid-stars',stars);later(()=>finish(memoryGame,'memory'),1200)}
     }else{lock=true;later(()=>{hide(x);hide(y);lock=false},1100)}
   });
 }
 
-/* 따라 쓰기: 흐린 글자를 60% 이상 덮으면 성공 */
-function traceGame(key,i,list){
-  list=list&&i?list:shuffle(key==='traceKo'?CONS:key==='traceEn'?ABC:nums(0,9).map(String)).slice(0,ROUNDS);
-  let ch=list[i];if(key==='traceEn'&&hard)ch=ch.toLowerCase();
-  const lang=key==='traceEn'?'en-US':'ko-KR';
-  const name=key==='traceKo'?CNAME[CONS.indexOf(ch)]:ch;
-  shell(i,`<p class="q">손가락으로 따라 써요</p><canvas width="420" height="420"></canvas><div class="row"><button id="clr">지우기</button></div>`);
-  app.querySelector('#spk').onclick=()=>say(name,lang);say(name,lang);
-  const cv=app.querySelector('canvas'),g=cv.getContext('2d',{willReadFrequently:true});
-  const mask=document.createElement('canvas');mask.width=mask.height=420;
-  const m=mask.getContext('2d',{willReadFrequently:true});
-  const glyph=(c,color)=>{c.font='bold 300px "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle=color;c.fillText(ch,210,225)};
-  glyph(m,'#000');
-  const target=m.getImageData(0,0,420,420).data;
-  const ink=document.createElement('canvas');ink.width=ink.height=420;
-  const k=ink.getContext('2d',{willReadFrequently:true});
-  k.lineWidth=38;k.lineCap=k.lineJoin='round';k.strokeStyle=TABS[tab].c;
-  const draw=()=>{g.clearRect(0,0,420,420);glyph(g,'#eadfcb');g.drawImage(ink,0,0)};
-  draw();
-  let last=null,done=false;
-  const at=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*420/r.width,(e.clientY-r.top)*420/r.height]};
-  const line=(a,b)=>{k.beginPath();k.moveTo(...a);k.lineTo(b[0]+.1,b[1]);k.stroke();draw()};
-  cv.onpointerdown=e=>{if(done)return;cv.setPointerCapture(e.pointerId);last=at(e);line(last,last)};
-  cv.onpointermove=e=>{if(!last||done)return;const p=at(e);line(last,p);last=p};
-  cv.onpointerup=cv.onpointercancel=()=>{
-    if(!last||done)return;last=null;
-    const d=k.getImageData(0,0,420,420).data;let need=0,hit=0,used=0,out=0;
-    for(let p=3;p<d.length;p+=16){const t=target[p]>128,u=d[p]>128;if(t){need++;if(u)hit++}if(u){used++;if(!t)out++}}
-    if(need&&hit/need>=.6){
-      if(out/used>.65){miss(cv);k.clearRect(0,0,420,420);draw();return}
-      done=true;win(i,n=>traceGame(key,n,list),name,lang);
-    }
+/* ───────── 영어 단어 익히기(카드→확인→복습) ───────── */
+const level=w=>score[w[1]]||0;
+const mark=(w,d)=>{score[w[1]]=Math.max(0,Math.min(5,level(w)+d));store.set('kid-words',score)};
+const weakest=(list,n)=>shuffle(list).sort((a,b)=>level(a)-level(b)).slice(0,n);
+/* 영어 발음 뒤에 우리말 뜻 */
+function sayWord(w){
+  say(w[1],'en-US');
+  if(!('speechSynthesis'in window))return;
+  const u=new SpeechSynthesisUtterance(w[2]);u.lang='ko-KR';u.rate=.9;speechSynthesis.speak(u);
+}
+function themeMenu(){
+  run++;hush();
+  page('무엇을 배울까요?',`<div class="menu">${THEMES.map(([n,list],i)=>`<button data-t="${i}">${n}<small>⭐ ${list.filter(w=>level(w)>=3).length} / ${list.length}</small></button>`).join('')}</div>`);
+  app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>learn(weakest(THEMES[+b.dataset.t][1],3),0));
+}
+/* 1단계: 카드로 3개 익히기 */
+function learn(set,i){
+  run++;
+  const w=set[i];
+  page(`카드 ${i+1} / ${set.length}`,`<p class="q">듣고 큰 소리로 따라 해요</p><div class="board"><div class="big">${w[0]}</div><div class="big" style="font-size:56px">${w[1]}</div><div class="sub">${w[2]}</div></div><div class="opt"><button id="hear">🔊 또 듣기</button><button id="next">${i+1<set.length?'다음 ▶':'확인하기 ▶'}</button></div>`);
+  app.querySelector('#hear').onclick=()=>sayWord(w);
+  app.querySelector('#next').onclick=()=>{
+    if(i+1<set.length)return learn(set,i+1);
+    check([...shuffle(set).map(x=>[x,0]),...shuffle(set).map(x=>[x,1])],0,()=>learn(weakest(ALL,3),0));
   };
-  app.querySelector('#clr').onclick=()=>{if(done)return;k.clearRect(0,0,420,420);draw()};
+  sayWord(w);
+}
+/* 2단계: 듣고 그림 찾기(0), 그림 보고 단어 찾기(1) */
+function check(list,i,again){
+  run++;
+  const [w,type]=list[i];
+  const others=shuffle(ALL.filter(x=>x[0]!==w[0]&&x[1]!==w[1])).slice(0,2);
+  const opts=shuffle([w,...others]);
+  page(`문제 ${i+1} / ${list.length}`,type?`<p class="q">영어로 뭐라고 할까요?</p><div class="board"><div class="big">${w[0]}</div><div class="sub">${w[2]}</div></div><div class="choices" style="--n:1"></div>`:`<p class="q">잘 듣고 그림을 찾아요</p><div class="board"><div class="big">👂</div><div class="sub">${w[1]}</div><button id="hear" style="font-size:24px;padding:10px 18px">🔊</button></div><div class="choices" style="--n:3"></div>`);
+  if(!type){const hear=()=>say(w[1],'en-US');app.querySelector('#hear').onclick=hear;hear()}
+  const key=x=>type?x[1]:x[0],prob={id:`${w[0]} ${w[1]} (${w[2]})`,p:null};
+  let missed=false;
+  const bs=answers(opts.map(key),key(w),()=>{
+    if(!missed)mark(w,1);
+    logRight('words',prob,missed);
+    stars++;store.set('kid-stars',stars);beep(true);sayWord(w);
+    app.querySelector('#msg').textContent=`${w[1]} = ${w[2]} 🎉`;
+    later(()=>i+1<list.length?check(list,i+1,again):finish(again,'words'),2200);
+  },()=>{if(!missed){missed=true;mark(w,-1);logWrong('words',prob)}});
+  if(type)bs.forEach((b,j)=>{b.style.fontSize='30px';b.style.minHeight='68px';b.addEventListener('click',()=>say(opts[j][1],'en-US'))});
+}
+/* 복습: 배운 단어 중 덜 익힌 것부터 */
+function review(){
+  const seen=ALL.filter(w=>w[1] in score);
+  if(!seen.length)return themeMenu();
+  check(weakest(seen,5).map((w,i)=>[w,i%2]),0,review);
+}
+function wordBook(){
+  run++;hush();
+  page('내 단어장 (⭐ 3번 맞히면 익힘)',THEMES.map(([n,list])=>`<p class="q">${n}</p><div class="menu">${list.map(w=>`<button data-w="${w[1]}" style="padding:12px 4px"><i style="font-size:36px">${w[0]}</i>${w[1]}<small>${w[2]} ${level(w)>=3?'⭐':'●'.repeat(level(w))}</small></button>`).join('')}</div>`).join(''));
+  app.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>sayWord(ALL.find(w=>w[1]===b.dataset.w)));
+}
+
+/* ───────── 스티커판: 별 10개마다 스티커 1개 ───────── */
+function stickerBoard(pg,fresh){
+  run++;hush();
+  const left=unclaimed(),pages=Math.max(1,Math.ceil((stickers.length+(left?1:0))/PER));
+  if(pg==null)pg=pages-1;
+  const from=pg*PER;
+  const slots=Array.from({length:PER},(_,j)=>{const s=stickers[from+j];return`<span class="${s?'on':''}${from+j===fresh?' new':''}">${s||''}</span>`}).join('');
+  page('🧸 내 스티커판',`<div class="pager"><button id="prev" ${pg?'':'disabled'} aria-label="앞 장">◀</button><span>${pg+1}번째 판${stickers.length>=from+PER?' 🏆':''}</span><button id="nextp" ${pg<pages-1?'':'disabled'} aria-label="다음 장">▶</button></div><div class="sheet">${slots}</div>
+  ${left?`<div class="row"><button id="get" class="gold" style="font-size:24px">🎁 스티커 붙이기 (${left}개)</button></div>`:`<p class="q" style="margin-top:18px">⭐ ${STEP-stars%STEP}개 더 모으면 스티커를 받아요</p><span class="meter" style="height:18px"><i style="width:${stars%STEP*10}%"></i></span>`}
+  <p class="q" style="font-size:16px;margin-top:14px">⭐ 별 ${STEP}개 = 스티커 1개 · 모은 스티커 ${stickers.length}개</p>`);
+  app.querySelector('#prev').onclick=()=>stickerBoard(pg-1);
+  app.querySelector('#nextp').onclick=()=>stickerBoard(pg+1);
+  if(left)app.querySelector('#get').onclick=chooseSticker;
+  if(fresh!=null)say('스티커를 붙였어요!');else if(left)say(`스티커를 ${left}개 붙일 수 있어요`);
+}
+function chooseSticker(){
+  run++;
+  const three=shuffle(STICKERS).slice(0,3);
+  page('🎁 스티커 고르기',`<p class="q">마음에 드는 스티커를 골라요</p><div class="choices" style="--n:3">${three.map(s=>`<button>${s}</button>`).join('')}</div>`);
+  say('마음에 드는 스티커를 골라요');
+  app.querySelectorAll('.choices button').forEach((b,j)=>b.onclick=()=>{
+    if(!unclaimed())return stickerBoard();
+    stickers.push(three[j]);store.set('kid-stickers',stickers);beep(true);
+    stickerBoard(null,stickers.length-1);
+  });
+}
+
+/* ───────── 어른용 확인 화면 (길게 누른 뒤 곱셈 문제) ───────── */
+function parentGate(note){
+  run++;hush();
+  const a=range(6,9),b=range(6,9);
+  page('👪 어른 확인',`<div class="gate"><p class="q">${note||'어른만 들어갈 수 있어요'}</p><p class="q" style="font-size:34px">${a} × ${b} = ?</p><input id="ans" type="number" inputmode="numeric" autocomplete="off"><div class="row"><button id="ok">확인</button></div></div>`);
+  const inp=app.querySelector('#ans');
+  const go=()=>+inp.value===a*b?parentPage():parentGate('틀렸어요. 다시 해 보세요');
+  app.querySelector('#ok').onclick=go;
+  inp.onkeydown=e=>{if(e.key==='Enter')go()};
+  inp.focus();
+}
+function parentPage(){
+  run++;hush();
+  const pct=(a,b)=>b?Math.round(a/b*100)+'%':'-';
+  const tabRows=t=>{
+    const keys=[...new Set(t.games.flatMap(k=>G[k].sub||[['wlearn','wreview','wbook'].includes(k)?'words':k]))];
+    const trs=keys.filter(k=>stats[k]&&(stats[k].n||stats[k].f)).map(k=>{
+      const s=stats[k],g=G[k];
+      if(g.nostat)return`<tr><td>${g.n}</td><td class="n" colspan="3">끝낸 판 ${s.f||0}번</td></tr>`;
+      const due=dueList(k).length;
+      return`<tr><td>${g.n}</td><td class="n">${s.n}</td><td class="n">${pct(s.ok,s.n)}</td><td class="n">${due?due+'개':'-'}</td></tr>`}).join('');
+    return`<h2>${t.name}</h2>${trs?`<table><tr><th>게임</th><th class="n">푼 문제</th><th class="n">한 번에 맞힘</th><th class="n">다시 낼 문제</th></tr>${trs}</table>`:'<ul><li>아직 기록이 없어요</li></ul>'}`;
+  };
+  const wrong=Object.entries(stats).flatMap(([k,s])=>G[k]?Object.entries(s.m||{}).map(([id,e])=>({k,id,e})):[])
+    .sort((x,y)=>y.e.c-x.e.c||(y.e.t||0)-(x.e.t||0)).slice(0,12);
+  const weakWords=ALL.filter(w=>w[1] in score&&level(w)<3);
+  const total=Object.entries(stats).reduce((a,[k,s])=>G[k]&&!G[k].nostat?[a[0]+(s.n||0),a[1]+(s.ok||0)]:a,[0,0]);
+  page('👪 어른용 기록',`<div class="parent">
+  <div class="sum"><div>⭐ ${stars}<small>모은 별</small></div><div>🧸 ${stickers.length}<small>붙인 스티커${unclaimed()?` (받을 것 ${unclaimed()}개)`:''}</small></div><div>${total[0]}<small>푼 문제</small></div><div>${pct(total[1],total[0])}<small>한 번에 맞힘</small></div></div>
+  <h2>자주 틀린 문제</h2>${wrong.length?`<ul>${wrong.map(({k,id,e})=>`<li>${id}<small>${G[k].n} · ${e.c}번 틀림${k==='words'?'':e.due>0&&e.p!=null?' · 다시 내는 중':' · 그 뒤로 두 번 맞힘'}</small></li>`).join('')}</ul>`:'<ul><li>아직 틀린 문제가 없어요</li></ul>'}
+  ${TABS.map(tabRows).join('')}
+  <h2>아직 덜 익힌 영어 단어</h2>${weakWords.length?`<div class="chips">${weakWords.map(w=>`<span>${w[0]} ${w[1]} · ${w[2]}</span>`).join('')}</div>`:'<ul><li>배운 단어 중 덜 익힌 단어가 없어요</li></ul>'}
+  <p class="note">※ ‘한 번에 맞힘’은 처음 고른 답이 정답인 비율입니다.<br>※ 틀린 문제는 다음 판에 다시 나오고, 두 번 맞히면 그만 나옵니다. 빼기는 「빼기 → 틀린 문제」에서 모아 풀 수 있어요.<br>※ 기록은 이 기기(브라우저)에만 저장되고, 이번 업데이트부터 쌓입니다.</p>
+  </div>`);
+}
+
+/* ───────── 게임 목록 ───────── */
+const G={
+  cons:{n:'받침 듣고 찾기',e:'👂',round:quizRoundWithId('cons')},
+  first:{n:'받침 채우기',e:'🐻',round:quizRoundWithId('first')},
+  make:{n:'받침 글자 만들기',e:'🧩',round:quizRoundWithId('make')},
+  word:{n:'낱말 만들기',e:'🦋',round:wordRound},
+  read:{n:'읽고 그림 찾기',e:'📖',round:readRound},
+  traceKo:{n:'받침 글자 쓰기',e:'✏️',round:traceRound('traceKo'),nostat:1},
+  count:{n:'20까지 세기',e:'🍎',round:quizRoundWithId('count')},
+  more:{n:'수 크기 비교',e:'⚖️',round:quizRoundWithId('more')},
+  split:{n:'10 만들기',e:'🤲',round:quizRoundWithId('split')},
+  plus:{n:'더하기',e:'➕',round:quizRoundWithId('plus')},
+  minus:{n:'빼기',e:'➖',sub:['mtake','hop','diff','mstory','drill']},
+  mtake:{n:'빼기 · 덜어내기',s:'덜어내기',e:'👆',round:takeRound},
+  hop:{n:'빼기 · 뒤로 뛰기',s:'뒤로 뛰기',e:'🐸',round:hopRound},
+  diff:{n:'빼기 · 차이 찾기',s:'차이 찾기',e:'🤝',round:diffRound},
+  mstory:{n:'빼기 · 이야기',s:'이야기',e:'📚',round:storyRound},
+  drill:{n:'빼기 · 식으로 연습',s:'식으로 연습',e:'🧮',round:drillRound},
+  pattern:{n:'규칙 찾기',e:'🔁',round:quizRoundWithId('pattern')},
+  traceNum:{n:'숫자 쓰기',e:'✏️',round:traceRound('traceNum'),nostat:1},
+  wlearn:{n:'단어 배우기',e:'🌱',go:themeMenu},
+  wreview:{n:'단어 복습',e:'🔁',go:review},
+  wbook:{n:'내 단어장',e:'📒',go:wordBook},
+  words:{n:'영어 단어 확인'},
+  letter:{n:'Listen ABC',e:'👂',round:quizRoundWithId('letter')},
+  phonics:{n:'첫 글자 찾기',e:'🐱',round:quizRoundWithId('phonics')},
+  vocab:{n:'단어와 그림',e:'🖼️',round:quizRoundWithId('vocab')},
+  memory:{n:'Aa 짝 맞추기',e:'🃏',go:memoryGame,nostat:1},
+  traceEn:{n:'ABC 쓰기',e:'✏️',round:traceRound('traceEn'),nostat:1},
+};
+const TABS=[
+  {name:'한글',c:'#ef6f6c',games:['cons','first','make','word','read','traceKo']},
+  {name:'수학',c:'#3f8efc',games:['count','more','split','plus','minus','pattern','traceNum']},
+  {name:'English',c:'#2fae74',games:['wlearn','wreview','wbook','letter','phonics','vocab','memory','traceEn']},
+];
+function openGame(k){
+  const g=G[k];
+  if(g.sub)return minusMenu();
+  if(g.go){run++;return g.go()}
+  play(k);
+}
+
+/* ───────── 첫 화면 ───────── */
+function paint(){document.documentElement.style.setProperty('--c',TABS[tab].c)}
+let holdT;
+function home(){
+  run++;hush();paint();
+  const left=unclaimed();
+  app.innerHTML=`<header><h1>🌈 꼬마 배움 놀이터</h1><button class="stars" id="stk" aria-label="스티커판">⭐ ${stars}${left?`<span class="dot">🎁${left}</span>`:''}</button></header>
+  <div class="next"><span>🧸 스티커까지 ⭐${STEP-stars%STEP}</span><span class="meter"><i style="width:${stars%STEP*10}%"></i></span></div>
+  <nav class="tabs">${TABS.map((t,i)=>`<button data-tab="${i}" style="--c:${t.c}" aria-selected="${i===tab}">${t.name}</button>`).join('')}</nav>
+  <div class="menu">${TABS[tab].games.map(k=>`<button data-game="${k}"><i>${G[k].e}</i>${G[k].n}${G[k].sub?`<small>${G[k].sub.length}가지</small>`:''}</button>`).join('')}</div>
+  <div class="opt"><button id="lv">난이도: ${hard?'도전 🔥':'기본 🌱'}</button><button id="stk2">🧸 스티커판</button></div>
+  <div class="opt"><button id="par" class="par">👪 어른용 (길게 누르기)</button></div>`;
+  app.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=+b.dataset.tab;home()});
+  app.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>openGame(b.dataset.game));
+  app.querySelector('#lv').onclick=()=>{hard=!hard;store.set('kid-hard',hard);home()};
+  app.querySelector('#stk').onclick=app.querySelector('#stk2').onclick=()=>stickerBoard();
+  /* 아이가 실수로 들어가지 않도록 1.5초 길게 눌러야 열린다 */
+  const par=app.querySelector('#par');
+  const stop=()=>{clearTimeout(holdT);par.classList.remove('hold')};
+  par.addEventListener('pointerdown',e=>{e.preventDefault();par.classList.add('hold');clearTimeout(holdT);holdT=setTimeout(()=>{stop();parentGate()},1500)});
+  ['pointerup','pointerleave','pointercancel'].forEach(t=>par.addEventListener(t,stop));
+  par.addEventListener('contextmenu',e=>e.preventDefault());
 }
 home();
 </script>
-<script src="levelup.js"></script>
-<script src="more.js"></script>
 </body>
 </html>
