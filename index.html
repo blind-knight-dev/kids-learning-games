@@ -109,6 +109,13 @@ canvas{width:100%;max-width:420px;aspect-ratio:1;background:#fff;border-radius:2
 .week b{font-size:14px;margin-top:4px}
 .week small{font-size:11px;display:block;color:#8a7a6c}
 .week .mn{font-size:10px}
+.prof{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:20px 0 6px}
+.prof button{padding:24px 8px;font-size:24px;font-weight:800;border-top:8px solid #ef6f6c}
+.prof button.tst{border-top-color:#8b7ad6;font-size:20px;opacity:.8}
+.prof button.hold{background:#ece6ff;opacity:1}
+.prof i{display:block;font-style:normal;font-size:64px;margin-bottom:6px}
+.prof small{display:block;font-size:13px;font-weight:700;opacity:.65;margin-top:4px}
+.testtag{position:fixed;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));background:#7c3aed;color:#fff;font-weight:800;font-size:13px;padding:4px 10px;border-radius:99px;z-index:30;pointer-events:none;opacity:.9}
 .fix{display:flex;gap:10px;align-items:center}
 .fix input{font-size:24px;width:140px;text-align:center;border:3px solid #e7d9c2;border-radius:16px;padding:6px;font-family:inherit}
 .fix button{font-size:18px;padding:10px 20px}
@@ -182,7 +189,12 @@ canvas{width:100%;max-width:420px;aspect-ratio:1;background:#fff;border-radius:2
 /* ───────── 기본 도구 ───────── */
 const app=document.getElementById('app');
 const ROUNDS=5, STEP=10, PER=20; /* 한 판 문제 수, 스티커 1개당 별, 스티커판 한 장 칸 수 */
-const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+/* 계정: 학습(아이, 기존 kid-* 기록 그대로) / 테스트(어른, kid-test-* 로 완전히 따로 저장). 비밀번호 없음, 기기마다 마지막 선택을 기억 */
+const PROFILE=(()=>{try{const v=localStorage.getItem('kid-profile');return v==='learn'||v==='test'?v:null}catch(e){return null}})();
+const TEST=PROFILE==='test';
+const K=k=>TEST&&k.startsWith('kid-')?'kid-test-'+k.slice(4):k;
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(K(k)))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(K(k),JSON.stringify(v))}catch(e){}}};
+function setProfile(v){try{if(v)localStorage.setItem('kid-profile',v);else localStorage.removeItem('kid-profile')}catch(e){}location.reload()}
 /* 저장 키: kid-stars·kid-hard·kid-words(기존), kid-stats·kid-stickers(새로 추가) */
 let stars=+store.get('kid-stars',0)||0, hard=!!store.get('kid-hard',false), tab=0;
 let stickers=store.get('kid-stickers',[]);if(!Array.isArray(stickers))stickers=[];
@@ -990,6 +1002,7 @@ function parentPage(){
   <h2>📚 과목별</h2><div class="pbox">${subjHTML}</div>
   <h2>🎮 게임별 (많이 한 순서)</h2><div class="pbox">${gameHTML||'<p class="pnote">아직 기록이 없어요</p>'}</div>
   ${idle.length?`<p class="pnote" style="margin-top:8px">아직 안 한 게임</p><div class="chips">${idle.map(x=>`<span>${x.e} ${x.name}</span>`).join('')}</div>`:''}
+  <h2>👤 계정</h2><div class="pbox"><p style="font-weight:800;margin:4px 0">지금 계정: ${TEST?'🔧 테스트 (아이 기록과 따로 저장)':'🧒 학습 (아이 기록)'}</p><div class="row" style="margin-top:8px;justify-content:flex-start"><button id="swp" style="font-size:16px;padding:10px 16px">계정 바꾸기</button>${TEST?'<button id="wipe" style="font-size:16px;padding:10px 16px;color:#c0392b">테스트 기록 모두 지우기</button>':''}</div><p class="pnote">※ 계정은 이 기기 안에서만 나뉩니다. 휴대폰과 아이패드의 기록은 서로 공유되지 않습니다.</p></div>
   <h2>⭐ 별 개수 고치기</h2><div class="fix"><input id="fixv" type="number" inputmode="numeric" min="0" max="99999" value="${stars}" aria-label="별 개수"><button id="fixok">저장</button></div>
   <small class="note" id="fixmsg" style="margin-top:6px">예전 별 개수를 넣으면 되살아나요. 별을 늘리면 친구 먹이와 받을 스티커도 함께 늘어나요.</small>
   <h2>오늘의 미션 (${P.day?P.day.ms.filter(m=>m.n>=m.t).length:0} / 3)</h2><ul>${(P.day?P.day.ms:[]).map(m=>`<li>${m.n>=m.t?'✅':'⬜'} ${m.label}${m.t>1?` (${m.n}/${m.t})`:''}</li>`).join('')}</ul>
@@ -997,6 +1010,13 @@ function parentPage(){
   <h2>아직 덜 익힌 영어 단어</h2>${weakWords.length?`<div class="chips">${weakWords.map(w=>`<span>${w[0]} ${w[1]} · ${w[2]}</span>`).join('')}</div>`:'<ul><li>배운 단어 중 덜 익힌 단어가 없어요</li></ul>'}
   <p class="note">※ ‘한 번에 맞힘’은 처음 고른 답이 정답인 비율입니다.<br>※ 틀린 문제는 다음 판에 다시 나오고, 두 번 맞히면 그만 나옵니다. 빼기는 「빼기 → 틀린 문제」에서 모아 풀 수 있어요.<br>※ 첫 화면 버튼은 한 번 누르면 이름을 소리로 읽어 주고, 한 번 더 누르면 시작합니다.<br>※ 별 1개가 친구 먹이 1개가 되고, 별 10개마다 스티커 1장을 받습니다(별은 줄지 않습니다).<br>※ 게임별·과목별 기록은 12월 26일부터, 날짜별 기록과 논 시간은 이번 업데이트부터 쌓입니다. 논 시간은 화면을 누른 간격으로 어림한 값입니다.<br>※ 막대 색: 초록 80% 이상 · 주황 60~79% · 빨강 60% 미만.<br>※ 기록은 이 기기(브라우저)에만 저장됩니다.</p>
   </div>`);
+  app.querySelector('#swp').onclick=()=>setProfile(null);
+  const wipe=app.querySelector('#wipe');
+  if(wipe&&TEST){let sure=false;wipe.onclick=()=>{
+    if(!sure){sure=true;wipe.textContent='정말 지울까요? 한 번 더 누르세요';return}
+    try{Object.keys(localStorage).filter(k=>k.startsWith('kid-test-')).forEach(k=>localStorage.removeItem(k))}catch(e){} /* 테스트 계정 기록만 지운다 */
+    location.reload();
+  }}
   const fv=app.querySelector('#fixv');
   app.querySelector('#fixok').onclick=()=>{
     const v=Math.floor(+fv.value);
@@ -1083,7 +1103,20 @@ function home(){
   ['pointerup','pointerleave','pointercancel'].forEach(t=>par.addEventListener(t,stop));
   par.addEventListener('contextmenu',e=>e.preventDefault());
 }
-home();
+/* ───────── 계정 고르기 (처음 한 번, 또는 어른용 화면에서 계정 바꾸기) ───────── */
+function profilePick(){
+  app.innerHTML=`<div class="end"><div class="big">🌈</div><p class="q" style="font-size:26px">누가 놀까요?</p>
+  <div class="prof"><button id="learn"><i>🧒</i>학습<small>아이 기록</small></button><button id="test" class="tst"><i>🔧</i>테스트<small>어른용 · 길게 누르기</small></button></div>
+  <p class="tip">이 기기는 고른 계정을 기억해요. 바꾸려면 어른용 화면에서 「계정 바꾸기」를 누르세요.</p></div>`;
+  app.querySelector('#learn').onclick=()=>setProfile('learn');
+  const t=app.querySelector('#test');let tm;
+  const stop=()=>{clearTimeout(tm);t.classList.remove('hold')};
+  t.addEventListener('pointerdown',e=>{e.preventDefault();t.classList.add('hold');clearTimeout(tm);tm=setTimeout(()=>{stop();setProfile('test')},1500)});
+  ['pointerup','pointerleave','pointercancel'].forEach(x=>t.addEventListener(x,stop));
+  t.addEventListener('contextmenu',e=>e.preventDefault());
+}
+if(TEST){const tag=document.createElement('div');tag.className='testtag';tag.textContent='🔧 테스트 계정';document.body.appendChild(tag)}
+if(PROFILE)home();else profilePick();
 /* 홈 화면 앱: 인터넷이 없어도 열리게 한다. 저장된 별·기록(localStorage)은 건드리지 않는다 */
 if('serviceWorker'in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
