@@ -305,22 +305,52 @@ function bestVoice(lang){
 }
 /* 사람처럼 들리게: 문장마다 나눠 읽어 사이에 숨 쉬는 틈을 두고, 느낌표는 밝게·물음표는 살짝 올려 읽는다 */
 const sentences=t=>{const out=[];let carry='';String(t).replace(/[^.!?…~]+[.!?…~]*/g,s=>{s=(carry+' '+s).trim();carry='';if(s.replace(/[^가-힣a-zA-Z0-9]/g,'').length<2)carry=s;else if(s)out.push(s)});if(carry)out.push(carry);return out.length?out:[String(t)]}; /* 아주 짧은 말(어?)은 다음 말과 붙여 읽는다 */
-function say(text,lang='ko-KR',keep){
-  if(!('speechSynthesis'in window))return;
-  if(!keep)speechSynthesis.cancel();
-  text=plain(text);if(!text)return;
-  const ko=lang.startsWith('ko');if(ko)text=koNum(text);
-  const v=bestVoice(lang),rate=ko?(+VSET.rate||.95):.82;
-  sentences(text).forEach(s=>{
-    const u=new SpeechSynthesisUtterance(s),bang=/[!~]$/.test(s),ask=/\?$/.test(s);
-    u.lang=lang;if(v)u.voice=v;
-    u.rate=Math.min(1.3,rate*(bang?1.04:1));u.pitch=ko?(bang?1.12:ask?1.07:1.02):1.08;
-    /* 인터넷 음성이 안 되면(오프라인 등) 기기 기본 음성으로 다시 읽는다 */
-    if(v&&!v.localService)u.onerror=e=>{if(e&&/interrupted|canceled/.test(e.error||''))return;badVoice.add(v.name);say(s,lang,true)};
-    speechSynthesis.speak(u);
-  });
+/* 사람 같은 목소리: voice/ 폴더에 미리 만든 녹음(mp3)이 있으면 그걸 틀고, 없는 문장만 기기 목소리로 읽는다.
+   녹음 파일 이름 = 언어(k/e) + 문장의 FNV-1a 해시. 목록은 voice/index.json */
+const vhash=s=>{let h=0x811c9dc5;for(const c of new TextEncoder().encode(s)){h^=c;h=Math.imul(h,0x01000193)>>>0}return h.toString(16).padStart(8,'0')};
+const vkey=(s,lang)=>(lang.startsWith('ko')?'k':'e')+vhash(s);
+const speakChunks=(text,lang='ko-KR')=>{text=plain(text);if(!text)return[];if(lang.startsWith('ko'))text=koNum(text);return sentences(text)};
+let REC=null; /* 녹음이 있는 문장 key 모음 */
+try{fetch('voice/index.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&Array.isArray(j.files))REC=new Set(j.files)}).catch(()=>{})}catch(e){}
+const recOn=()=>REC&&VSET.rec!==false;
+/* 소리 켜기: 아이패드는 화면을 한 번 눌러야 소리를 낼 수 있다. 무음 스위치가 켜져 있어도 들리게 한다 */
+function audioUp(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}}
+document.addEventListener('pointerdown',audioUp,true);document.addEventListener('touchend',audioUp,true);
+const abuf=new Map();
+function getBuf(key){
+  if(!abuf.has(key))abuf.set(key,fetch(`voice/${key}.mp3`).then(r=>{if(!r.ok)throw Error('없음');return r.arrayBuffer()})
+    .then(b=>new Promise((ok,no)=>ac.decodeAudioData(b,ok,no))).catch(e=>{abuf.delete(key);throw e}));
+  return abuf.get(key);
 }
-const talking=()=>'speechSynthesis'in window&&(speechSynthesis.speaking||speechSynthesis.pending);
+let SQ=[],talkNow=null;
+function stopTalk(){SQ=[];const c=talkNow;talkNow=null;if(c&&c.src)try{c.src.onended=null;c.src.stop()}catch(e){}if(c&&c.t)clearTimeout(c.t);if('speechSynthesis'in window)speechSynthesis.cancel()}
+function deviceSay(it,done){
+  if(!('speechSynthesis'in window))return done();
+  const ko=it.lang.startsWith('ko'),v=bestVoice(it.lang),rate=ko?(+VSET.rate||.95):.82,s=it.s,bang=/[!~]$/.test(s),ask=/\?$/.test(s);
+  const u=new SpeechSynthesisUtterance(s);u.lang=it.lang;if(v)u.voice=v;
+  u.rate=Math.min(1.3,rate*(bang?1.04:1));u.pitch=ko?(bang?1.12:ask?1.07:1.02):1.08;
+  u.onend=done;
+  u.onerror=e=>{if(e&&/interrupted|canceled/.test(e.error||''))return;if(v&&!v.localService&&!badVoice.has(v.name)){badVoice.add(v.name);deviceSay(it,done)}else done()};
+  it.t=setTimeout(done,2500+s.length*260); /* onend가 안 오는 기기 대비 */
+  speechSynthesis.speak(u);
+}
+function nextTalk(){
+  if(talkNow||!SQ.length)return;
+  const it=talkNow=SQ.shift();let fin=false;
+  const done=()=>{if(fin)return;fin=true;if(it.t)clearTimeout(it.t);if(talkNow===it){talkNow=null;nextTalk()}};
+  if(it.key&&ac&&ac.state==='running'){
+    getBuf(it.key).then(b=>{if(talkNow!==it)return;const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.onended=done;it.src=s;s.start()})
+      .catch(()=>{if(talkNow===it)deviceSay(it,done)});
+  }else deviceSay(it,done);
+}
+function say(text,lang='ko-KR',keep){
+  if(!keep)stopTalk();
+  const rec=recOn();
+  speakChunks(text,lang).forEach(s=>{const k=vkey(s,lang),key=rec&&REC.has(k)?k:null;if(key&&ac)getBuf(key).catch(()=>{});SQ.push({s,lang,key})});
+  nextTalk();
+}
+const talking=()=>!!talkNow||SQ.length>0;
 /* 말이 끝난 뒤에 다음으로 넘어간다 (적어도 min, 길어도 max 밀리초) */
 function afterTalk(fn,min=1400,max=6500){const id=run,t0=Date.now();const tick=()=>{if(id!==run)return;const t=Date.now()-t0;if(t>=max||!talking())setTimeout(()=>{if(id===run)fn()},t>=max?0:250);else setTimeout(tick,150)};setTimeout(tick,min)}
 /* 같은 말이 연달아 나오지 않게 고른다 */
@@ -632,7 +662,7 @@ function streakHit(clean){
 /* ───────── 화면 틀 ───────── */
 let run=0, curTotal=ROUNDS; /* run: 화면을 벗어나면 예약된 동작 취소 */
 const later=(fn,ms)=>{const id=run;setTimeout(()=>{if(id===run)fn()},ms)};
-const hush=()=>{if('speechSynthesis'in window)speechSynthesis.cancel()};
+const hush=()=>stopTalk();
 function shell(i,body){
   app.innerHTML=`<div class="bar"><button id="back" aria-label="처음으로">🏠</button><div class="dots">${'●'.repeat(i)}${'○'.repeat(Math.max(0,curTotal-i))}${boostNow?'<span class="boost">🎯 ⭐×2</span>':''}</div><button id="spk" aria-label="다시 듣기">🔊</button></div>${body}<div class="msg" id="msg"></div>`;
   app.querySelector('#back').onclick=home;
@@ -1539,7 +1569,8 @@ function koVoices(){return voices.filter(v=>v&&langOf(v).startsWith('ko')).sort(
 function voiceHTML(){
   const list=koVoices(),auto=!VSET.ko||!list.some(v=>v.name===VSET.ko),rate=+VSET.rate||.95;
   const btn=(id,label,on)=>`<button data-v="${esc(id)}" class="${on?'gold':''}" style="font-size:15px;padding:9px 14px;margin:4px">${label}</button>`;
-  return`<p class="pnote" style="margin-top:0">누르면 바로 들어 보고, 그 목소리로 바뀌어요.</p>
+  const rec=REC?`<p style="font-weight:800;margin:4px 0">🎙️ 녹음 목소리 ${REC.size}개 문장 준비됨</p><div><button id="recOn" class="${VSET.rec!==false?'gold':''}" style="font-size:15px;padding:9px 14px;margin:4px">녹음 목소리 쓰기</button><button id="recOff" class="${VSET.rec===false?'gold':''}" style="font-size:15px;padding:9px 14px;margin:4px">기기 목소리만 쓰기</button></div><p class="pnote">녹음이 없는 문장(새 문제의 숫자 등)만 아래에서 고른 기기 목소리로 읽어요.</p>`:'<p class="pnote" style="margin-top:0">🎙️ 녹음 목소리가 아직 없어서 기기 목소리로 읽어요.</p>';
+  return`${rec}<p class="pnote" style="margin-top:6px">기기 목소리: 누르면 바로 들어 보고, 그 목소리로 바뀌어요.</p>
   <div>${btn('','✨ 자동 (가장 좋은 목소리)',auto)}${list.map(v=>btn(v.name,esc(v.name)+(v.localService?'':' 🌐'),!auto&&v.name===VSET.ko)).join('')}</div>
   ${list.length?'':'<p class="pnote" style="color:#c0392b">이 기기에서 한국어 목소리를 아직 못 찾았어요. 잠시 뒤 다시 불러오기를 눌러 주세요.</p>'}
   <div style="margin-top:8px"><b style="font-size:15px">빠르기</b> ${RATES.map(([r,l])=>`<button data-r="${r}" class="${Math.abs(r-rate)<.01?'gold':''}" style="font-size:15px;padding:9px 14px;margin:4px">${l}</button>`).join('')}<button id="vre" style="font-size:15px;padding:9px 14px;margin:4px">🔄 다시 불러오기</button></div>
@@ -1552,6 +1583,7 @@ function voiceWire(){
   app.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{
     VSET.rate=+b.dataset.r;saveVoice();
     app.querySelectorAll('[data-r]').forEach(x=>x.classList.toggle('gold',x===b));say(SAMPLE)});
+  [['#recOn',true],['#recOff',false]].forEach(([id,on])=>{const b=app.querySelector(id);if(b)b.onclick=()=>{VSET.rec=on;saveVoice();app.querySelector('#recOn').classList.toggle('gold',on);app.querySelector('#recOff').classList.toggle('gold',!on);say(SAMPLE)}});
   const re=app.querySelector('#vre');if(re)re.onclick=()=>{loadVoices();parentPage()};
 }
 function parentPage(){
