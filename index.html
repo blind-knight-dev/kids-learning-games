@@ -1247,20 +1247,20 @@ function traceRound(key){return(i,p,R,S)=>{
       if(!r.done){draw();return}
       ink.push(part);part=[];cov=new Set();cur++;nMiss=0;blip();
       if(cur>=n){done=true;draw();msg('');R.right(word,lang);return}
-      msg(`잘했어요! 이번엔 ${cur+1}번`);draw();return;
+      msg(`잘했어! 이번엔 ${cur+1}번`);draw();return;
     }
     if(r.why==='tiny'){part.pop();draw();return}
     /* 틀린 줄: 다른(뒤) 획을 먼저 썼는지 본다 */
     let why=r.why;
     for(let j=cur+1;j<n&&why!=='order';j++){const o=TR.check(ST[j],P,gl.tol,new Set());if(o.ok&&(o.done||o.cov&&o.cov.size/ST[j].pts.length>.6))why='order'}
     part.pop();bad=P;nMiss++;
-    const t=why==='order'?`앗, 순서가 달라요. ${cur+1}번부터 써요`:why==='dir'?'화살표 방향으로 써 봐요':why==='gap'?'이어서 끝까지 써 봐요':`${cur+1}번 동그라미에서 시작해요`;
+    const t=why==='order'?`앗, 순서가 달라. ${cur+1}번부터 써 보자`:why==='dir'?'화살표 방향으로 써 보자':why==='gap'?'이어서 끝까지 써 보자':`${cur+1}번 동그라미에서 시작해 보자`;
     msg(t+' 😊');if(nMiss<=2||why!=='off')say(t.replace(/(\d+)번/,(m,d)=>(['','일','이','삼','사','오','육','칠','팔','구','십','십일','십이','십삼','십사','십오'][+d]||d)+' 번'));
     later(()=>{bad=null;demoRun(cur,cur)},650);draw();
   };
-  app.querySelector('#show').onclick=()=>{if(done)return;bad=null;part=[];cov=new Set();demoRun(cur,n-1,()=>msg(`${cur+1}번부터 써 봐요`))};
+  app.querySelector('#show').onclick=()=>{if(done)return;bad=null;part=[];cov=new Set();demoRun(cur,n-1,()=>msg(`${cur+1}번부터 써 보자`))};
   app.querySelector('#clr').onclick=()=>{if(done)return;stopDemo();cur=0;ink=[];part=[];cov=new Set();bad=null;msg('');draw()};
-  draw();later(()=>demoRun(0,n-1,()=>msg('1번부터 써 봐요')),500);
+  draw();later(()=>demoRun(0,n-1,()=>msg('1번부터 써 보자')),500);
 }}
 
 /* ───────── 알파벳 짝 맞추기 ───────── */
