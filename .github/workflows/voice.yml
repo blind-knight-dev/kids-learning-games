@@ -1,0 +1,30 @@
+name: 녹음 목소리 만들기
+on:
+  push:
+    branches: [main]
+    paths: ['voice/phrases.json', 'tools/make_voice.py']
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install "edge-tts>=7,<8"
+      - run: python tools/make_voice.py
+      - name: 녹음 저장
+        run: |
+          git config user.name "voice-bot"
+          git config user.email "voice-bot@users.noreply.github.com"
+          git add voice
+          git diff --cached --quiet || (git commit -m "녹음 목소리 갱신" && git push)
+      - name: 사이트 다시 만들기
+        run: gh api -X POST repos/${{ github.repository }}/pages/builds || true
+        env:
+          GH_TOKEN: ${{ github.token }}
