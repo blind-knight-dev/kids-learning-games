@@ -278,38 +278,57 @@ const eun=n=>[0,1,3,6,7,8].includes(Math.abs(n)%10)?'은':'는';                
 const UNIT='개|대|마리|칸|명|번|살|장|권|송이|그루|시|가지|판|줄|자루|켤레|척|묶음';
 const koNum=t=>t.replace(/(\d+)\s*번째/g,(m,n)=>(+n===1?'첫':kn(+n))+' 번째')
   .replace(new RegExp(`(\\d+)\\s*(${UNIT})(?![가-힣]*월)`,'g'),(m,n,u)=>kn(+n)+' '+u);
-/* 목소리: 기기에 있는 음성 중 가장 자연스러운 것을 고른다 */
+/* 목소리: 기기에 있는 음성 중 가장 자연스러운 것을 고른다. 어른용 화면에서 직접 고를 수도 있다(기기에만 저장, kid-voice) */
 let voices=[];const badVoice=new Set();
+const VSET=(()=>{try{const v=JSON.parse(localStorage.getItem('kid-voice'));return v&&typeof v==='object'?v:{}}catch(e){return{}}})();
+function saveVoice(){try{localStorage.setItem('kid-voice',JSON.stringify(VSET))}catch(e){}}
 function loadVoices(){try{voices=speechSynthesis.getVoices()||[]}catch(e){voices=[]}}
 if('speechSynthesis'in window){loadVoices();try{speechSynthesis.addEventListener('voiceschanged',loadVoices)}catch(e){speechSynthesis.onvoiceschanged=loadVoices}}
+const langOf=v=>(v&&v.lang||'').replace('_','-').toLowerCase();
+function voiceScore(v,lang){
+  const l=langOf(v),n=(v.name||'')+' '+(v.voiceURI||'');
+  let sc=l===lang.toLowerCase()?2:1;
+  if(/natural|neural|premium|enhanced|고품질|향상|프리미엄|wavenet|network/i.test(n))sc+=6;
+  if(/google/i.test(n))sc+=4;
+  if(/siri|yuna|유나|sora|samantha|ava|zoe/i.test(n))sc+=3;
+  if(/online/i.test(n))sc+=1;
+  if(/compact|eloquence|novelty|whisper|bad news|bells|zarvox|robot|local$/i.test(n))sc-=6;
+  if(v.localService)sc+=.5;
+  return sc;
+}
 function bestVoice(lang){
-  const base=lang.slice(0,2).toLowerCase();let best=null,top=-1;
-  voices.forEach(v=>{
-    if(!v||!v.lang||badVoice.has(v.name))return;
-    const l=v.lang.replace('_','-').toLowerCase();if(!l.startsWith(base))return;
-    let sc=l===lang.toLowerCase()?2:1;const n=v.name||'';
-    if(/natural|neural|premium|enhanced|고품질|wavenet/i.test(n))sc+=6;
-    if(/google/i.test(n))sc+=4;
-    if(/siri|yuna|sora|samantha|ava|zoe/i.test(n))sc+=3;
-    if(/online/i.test(n))sc+=1;
-    if(/compact|eloquence|novelty|whisper|bad news|bells|zarvox|robot/i.test(n))sc-=6;
-    if(v.localService)sc+=.5;
-    if(sc>top){top=sc;best=v}
-  });
+  const base=lang.slice(0,2).toLowerCase();
+  const ok=voices.filter(v=>v&&v.lang&&!badVoice.has(v.name)&&langOf(v).startsWith(base));
+  if(base==='ko'&&VSET.ko){const mine=ok.find(v=>v.name===VSET.ko);if(mine)return mine} /* 어른이 고른 목소리 */
+  let best=null,top=-1;ok.forEach(v=>{const sc=voiceScore(v,lang);if(sc>top){top=sc;best=v}});
   return best;
 }
+/* 사람처럼 들리게: 문장마다 나눠 읽어 사이에 숨 쉬는 틈을 두고, 느낌표는 밝게·물음표는 살짝 올려 읽는다 */
+const sentences=t=>{const out=[];let carry='';String(t).replace(/[^.!?…~]+[.!?…~]*/g,s=>{s=(carry+' '+s).trim();carry='';if(s.replace(/[^가-힣a-zA-Z0-9]/g,'').length<2)carry=s;else if(s)out.push(s)});if(carry)out.push(carry);return out.length?out:[String(t)]}; /* 아주 짧은 말(어?)은 다음 말과 붙여 읽는다 */
 function say(text,lang='ko-KR',keep){
   if(!('speechSynthesis'in window))return;
   if(!keep)speechSynthesis.cancel();
   text=plain(text);if(!text)return;
   const ko=lang.startsWith('ko');if(ko)text=koNum(text);
-  const u=new SpeechSynthesisUtterance(text),v=bestVoice(lang);
-  u.lang=lang;if(v)u.voice=v;
-  u.rate=ko?.92:.8;u.pitch=ko?1.05:1.08;
-  /* 인터넷 음성이 안 되면(오프라인 등) 기기 기본 음성으로 다시 읽는다 */
-  if(v&&!v.localService)u.onerror=e=>{if(e&&/interrupted|canceled/.test(e.error||''))return;badVoice.add(v.name);say(text,lang,true)};
-  speechSynthesis.speak(u);
+  const v=bestVoice(lang),rate=ko?(+VSET.rate||.95):.82;
+  sentences(text).forEach(s=>{
+    const u=new SpeechSynthesisUtterance(s),bang=/[!~]$/.test(s),ask=/\?$/.test(s);
+    u.lang=lang;if(v)u.voice=v;
+    u.rate=Math.min(1.3,rate*(bang?1.04:1));u.pitch=ko?(bang?1.12:ask?1.07:1.02):1.08;
+    /* 인터넷 음성이 안 되면(오프라인 등) 기기 기본 음성으로 다시 읽는다 */
+    if(v&&!v.localService)u.onerror=e=>{if(e&&/interrupted|canceled/.test(e.error||''))return;badVoice.add(v.name);say(s,lang,true)};
+    speechSynthesis.speak(u);
+  });
 }
+const talking=()=>'speechSynthesis'in window&&(speechSynthesis.speaking||speechSynthesis.pending);
+/* 말이 끝난 뒤에 다음으로 넘어간다 (적어도 min, 길어도 max 밀리초) */
+function afterTalk(fn,min=1400,max=6500){const id=run,t0=Date.now();const tick=()=>{if(id!==run)return;const t=Date.now()-t0;if(t>=max||!talking())setTimeout(()=>{if(id===run)fn()},t>=max?0:250);else setTimeout(tick,150)};setTimeout(tick,min)}
+/* 같은 말이 연달아 나오지 않게 고른다 */
+const lastPick={};function fresh1(name,list){let x,g=0;do{x=pick(list)}while(list.length>1&&x===lastPick[name]&&g++<9);lastPick[name]=x;return x}
+const PRAISE=['딩동댕! 맞았어!','우와, 정답이야!','잘했어! 최고야!','맞아, 바로 그거야!','오~ 대단한데?','짝짝짝! 멋지다!','와, 한 번에 맞혔네!','정답! 똑똑하다!','그렇지! 아주 좋아!'];
+const PRAISE2=['맞았어! 다음엔 한 번에 맞혀 보자!','그렇지! 끝까지 해냈네!','맞아! 다시 해 보니까 됐지?','좋아, 찾았다! 다음 것도 해 보자!'];
+const OOPS=['음, 다시 한번 볼까?','아깝다! 한 번 더 해 보자','괜찮아, 천천히 골라 봐','어? 다른 걸 골라 볼까?','틀려도 괜찮아. 다시 해 보자!'];
+const HINT=['반짝이는 걸 눌러 봐!','여기 반짝이는 게 정답이야. 눌러 볼까?'];
 let ac;
 function tone(fs,step=.09,len=.18,vol=.12,type='triangle'){
   try{
@@ -353,7 +372,7 @@ function tap2(btn,label,act){
     if(armed===btn&&btn.isConnected){armed=null;btn.classList.remove('armed');act();return}
     if(armed)armed.classList.remove('armed');
     armed=btn;btn.classList.add('armed');blip();
-    say(label+(hints++<4?'. 한 번 더 누르면 시작해요':''));
+    say(label+(hints++<4?'. 한 번 더 누르면 시작할게!':''));
   });
 }
 
@@ -512,7 +531,7 @@ const softDue=()=>P.limit>0&&usedSec()>=P.limit*60&&P.softD!==today()&&!timeUp()
 setInterval(()=>{
   if(!limitNow())return;
   const left=limitNow()*60-usedSec();
-  if(left<=300&&left>0&&P.warnD!==today()){P.warnD=today();savePlay();toast('⏰ 5분 뒤에 오늘 놀이가 끝나요');say('5분 뒤에 오늘 놀이가 끝나요. 하던 놀이는 끝까지 해요','ko-KR',true)}
+  if(left<=300&&left>0&&P.warnD!==today()){P.warnD=today();savePlay();toast('⏰ 5분 뒤에 오늘 놀이가 끝나요');say('5분 있으면 오늘 놀이가 끝나. 하던 놀이는 끝까지 해도 괜찮아','ko-KR',true)}
 },10000);
 /* 마무리 권유(30분): 친구가 인사하고, 더 놀지 그만할지 고른다 */
 function softScreen(next){
@@ -522,7 +541,7 @@ function softScreen(next){
   <p class="q" style="font-size:20px">이제 마무리할까요?</p>
   <div class="row"><button id="bye" class="gold" style="font-size:22px">🌙 오늘은 그만</button><button id="more" style="font-size:20px">▶ 조금만 더</button></div></div>`;
   fanfare();confetti(24);
-  say(`오늘 정말 열심히 했어요! 이제 마무리할까요? 조금 더 놀아도 돼요`);
+  say(`오늘 진짜 열심히 했다! 이제 그만 마무리할까? 조금 더 놀아도 괜찮아`);
   tap2(app.querySelector('#bye'),'오늘은 그만',()=>restScreen(true));
   tap2(app.querySelector('#more'),'조금만 더',next);
 }
@@ -535,7 +554,7 @@ function restScreen(byeByChoice){
   <div class="row"><button id="pet">🐾 친구 보기</button><button id="stk">🧸 스티커판</button></div>
   <div class="opt"><button id="par" class="par">👪 어른용 (길게 누르기)</button></div></div>`;
   fanfare();confetti(30);
-  say(`오늘 정말 잘했어! ${ps.st?ps.name+'도':'알도'} 고마워하고 있어요. 내일 또 만나!`);
+  say(`오늘 정말 잘했어! ${ps.st?ps.name+'도':'알 속 친구도'} 고마워하고 있어. 내일 또 만나!`);
   tap2(app.querySelector('#pet'),'친구 보기',()=>petPage());
   tap2(app.querySelector('#stk'),'스티커판',()=>stickerBoard());
   if(byeByChoice){P.byeD=today();savePlay()}
@@ -605,8 +624,8 @@ let streak=0;
 function streakHit(clean){
   if(!clean){streak=0;return null}
   streak++;ev('streak',streak);
-  if(streak%5===0){boom(2);confetti(40);fanfare();return`${streak}번 연속 정답! 🔥 최고예요!`}
-  if(streak===3){confetti(24);return'3번 연속 정답! 🔥'}
+  if(streak%5===0){boom(2);confetti(40);fanfare();return pick([`${streak}번 연속 정답! 🔥 불꽃처럼 뜨겁다!`,`우와, ${streak}번 연속이야! 🔥 진짜 최고다!`])}
+  if(streak===3){confetti(24);return pick(['3번 연속 정답! 🔥 대단해!','벌써 3번 연속이야! 🔥'])}
   return null;
 }
 
@@ -622,8 +641,8 @@ function page(title,body){
   app.innerHTML=`<div class="bar"><button id="back" aria-label="처음으로">🏠</button><div class="dots title">${title}</div></div>${body}<div class="msg" id="msg"></div>`;
   app.querySelector('#back').onclick=home;
 }
-function miss(el){
-  beep(false);app.querySelector('#msg').textContent='괜찮아요, 다시 해봐요 😊';
+function miss(el,line){
+  beep(false);line=line||fresh1('oops',OOPS);app.querySelector('#msg').textContent=line+' 😊';say(line);
   el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');
 }
 /* 보기 버튼: 두 번 틀리면 정답에 표시 */
@@ -634,18 +653,19 @@ function answers(list,ans,onRight,onWrong){
   bs.forEach((b,j)=>b.onclick=()=>{
     if(done||b.classList.contains('no'))return;
     if(list[j]===ans){done=true;b.classList.add('ok');onRight()}
-    else{miss(b);b.classList.add('no');if(onWrong)onWrong();if(++wrong>=2&&list.indexOf(ans)>=0)bs[list.indexOf(ans)].classList.add('hint')}
+    else{const show=++wrong>=2&&list.indexOf(ans)>=0;miss(b,show?fresh1('hint',HINT):null);b.classList.add('no');if(onWrong)onWrong();if(show)bs[list.indexOf(ans)].classList.add('hint')}
   });
   return bs;
 }
 function win(i,next,done,text,lang,clean){
   const got=giveStars(starFor(clean));beep(true);
   const st=streakHit(clean);
-  const m=app.querySelector('#msg');m.textContent=(st||(clean?pick(['참 잘했어요! 🎉','딩동댕! ⭐','최고예요! 👍','멋져요! 💖']):'맞았어요! 다음엔 한 번에 맞혀 봐요 💪'))+(got?` +⭐${got}`:'');
+  const line=st||(clean?fresh1('praise',PRAISE):fresh1('praise2',PRAISE2));
+  const m=app.querySelector('#msg');m.textContent=line+(clean?' 🎉':' 💪')+(got?` +⭐${got}`:'');
   if(clean){const d=document.createElement('span');d.className='dance';d.innerHTML=art(petStage().e);m.prepend(d)}
-  if(text)say(text,lang);
-  if(st)say(st,'ko-KR',!!text);
-  later(()=>i+1<curTotal?next(i+1):done(),st?2400:1400);
+  say(line); /* 먼저 칭찬하고, 이어서 정답을 한 번 더 들려준다 */
+  if(text)say(text,lang,true);
+  afterTalk(()=>i+1<curTotal?next(i+1):done(),st?2000:1200);
 }
 /* 단계를 차례로 보여 준 뒤 end 실행 (선물상자 → 미션 축하 → 끝 화면/지도) */
 function seq(steps,end){const s=steps.filter(Boolean);const nx=()=>s.length?s.shift()(nx):end();nx()}
@@ -667,7 +687,7 @@ function finishScreen(again){
   run++;flow=null;
   const left=unclaimed(),D=P.day,done=D.ms.filter(m=>m.n>=m.t).length;
   app.innerHTML=`<div class="end"><div class="big">🏆</div><p class="q">다 풀었어요!<br>⭐ ${stars}</p>${left?'<p class="q" style="color:#d9661f">🎁 새 스티커를 받을 수 있어요!</p>':`<p class="q" style="font-size:18px">🧸 스티커까지 ⭐ ${STEP-stars%STEP}개 더!</p>`}<p class="q" style="font-size:17px">🎯 오늘의 미션 ${done} / 3 · 🍖 먹이 ${food()}개</p><div class="row">${left?'<button id="stk" class="gold">🧸 스티커 붙이기</button>':''}<button id="again">🔁 한 번 더</button><button id="map">🗺️ 모험 지도</button><button id="back">🏠 처음으로</button></div></div>`;
-  say(left?'다 풀었어요. 새 스티커를 받을 수 있어요!':'다 풀었어요. 정말 잘했어요!');
+  say(left?'다 풀었다! 새 스티커를 받을 수 있어!':fresh1('end',['다 풀었다! 정말 멋졌어!','와, 끝까지 다 풀었네! 최고야!','다 했다! 오늘도 쑥쑥 자랐어!','끝까지 해냈어! 짝짝짝!']));
   tap2(app.querySelector('#again'),'한 번 더',again);
   tap2(app.querySelector('#map'),'모험 지도',()=>showMap());
   app.querySelector('#back').onclick=home;
@@ -678,7 +698,7 @@ function openBox(kind,next){
   run++;hush();
   const T=kind==='treasure';
   page(T?'🏝️ 보물섬':'🎁 깜짝 선물',`<p class="q">${T?'보물상자를 찾았어요!':'깜짝 선물이 왔어요!'}<br>눌러서 열어 보세요</p><div class="board"><button id="box" class="boxbtn" aria-label="열기">${T?'🧰':'🎁'}</button><div id="prize" class="sub"></div></div><div class="row" id="after"></div>`);
-  say(T?'보물상자를 찾았어요! 눌러서 열어 보세요':'깜짝 선물이 왔어요! 눌러서 열어 보세요');
+  say(T?'보물상자를 찾았어! 눌러서 열어 볼까?':'깜짝 선물이 왔어! 눌러서 열어 봐!');
   const box=app.querySelector('#box');let opened=false;
   box.onclick=()=>{
     if(opened)return;opened=true;box.classList.add('opening');blip();
@@ -686,8 +706,8 @@ function openBox(kind,next){
       let text,talk;
       if(T||Math.random()<.6){const s=T?pick(GOLD):pick(STICKERS);giveSticker(s);
         if(T)P.base-=5;savePlay();
-        box.textContent=s;text=T?'반짝 스티커 + 🍖 먹이 5개!':'새 스티커를 받았어요!';talk=T?'반짝 스티커와 먹이 다섯 개를 찾았어요!':'새 스티커를 받았어요! 스티커판에 붙여 놓았어요'}
-      else{P.base-=5;savePlay();box.textContent='🍖';text='🍖 먹이 5개!';talk='친구에게 줄 먹이 다섯 개를 받았어요!'}
+        box.textContent=s;text=T?'반짝 스티커 + 🍖 먹이 5개!':'새 스티커를 받았어요!';talk=T?'우와! 반짝 스티커랑 먹이 다섯 개가 들어 있었어!':'짜잔! 새 스티커야. 스티커판에 붙여 놓았어'}
+      else{P.base-=5;savePlay();box.textContent='🍖';text='🍖 먹이 5개!';talk='짜잔! 친구한테 줄 먹이 다섯 개야!'}
       box.classList.remove('opening');box.classList.add('grow');box.style.animation='pop .7s';
       app.querySelector('#prize').textContent=text;
       boom(2);confetti(30);fanfare();say(talk);
@@ -704,7 +724,7 @@ function celebrate(next){
   if(first){giveSticker(s2);P.base-=10;savePlay()}
   app.innerHTML=`<div class="end"><div class="big">🏆</div><p class="q" style="font-size:30px">오늘의 미션 완료!</p><p class="q">선물로 반짝 스티커를 받았어요</p><div class="big" style="animation:pop .8s">${s}${first?' '+s2:''}</div>${first?'<p class="q" style="color:#d9661f">🎯 미션을 먼저 해서 반짝 스티커 1장과 🍖 먹이 10개를 더 받았어요!</p>':''}<p class="q" style="font-size:18px;line-height:1.5">오늘도 정말 열심히 했어요.<br>내일 또 새 미션이 기다려요! 👋</p><div class="row"><button id="stk" class="gold">🧸 스티커판 보기</button><button id="go">▶ 더 놀기</button><button id="back">🏠 처음으로</button></div></div>`;
   fanfare();boom(4);confetti(50);setTimeout(()=>confetti(40),1500);
-  say(`오늘의 미션을 모두 끝냈어요! 반짝 스티커를 선물로 줄게요.${first?' 미션을 먼저 해서 스티커 한 장과 먹이 10개를 더 줄게요!':''} 정말 잘했어요. 내일 또 만나요!`);
+  say(`우와, 오늘 미션을 다 끝냈어! 반짝 스티커를 선물로 줄게.${first?' 미션부터 먼저 해서 스티커 한 장이랑 먹이 열 개를 더 줄게!':''} 정말 잘했어. 내일 또 만나!`);
   tap2(app.querySelector('#stk'),'스티커판 보기',()=>stickerBoard());
   tap2(app.querySelector('#go'),'더 놀기',next);
   app.querySelector('#back').onclick=home;
@@ -737,15 +757,15 @@ const QUIZ={
   cons(){const [c,v,js]=sylSet(),b=syl(c,v),all=js.map(j=>addJong(b,j)),a=pick(all);return{id:`받침 소리 「${a}」`,q:'잘 듣고 받침 글자를 찾아요',html:'<div class="big">👂</div>',speak:a,choices:options(a,all),answer:a}},
   first(){const [e,w]=pick(BAT),ch=[...w];let i=ch.length-1;while(!jongOf(ch[i]))i--;const j=jongOf(ch[i]),shown=ch.map((c,k)=>k===i?addJong(c,-j):c).join('');return{id:`${w} (받침 ${JONG[j]})`,q:'빠진 받침은 무엇일까요?',html:`<div class="big">${e}</div><div class="sub">${shown}</div>`,speak:w,choices:options(JONG[j],Object.values(JONG)),answer:JONG[j]}},
   make(){const [c,v,js]=sylSet(),j=pick(js),a=addJong(syl(c,v),j),other=pick(VOW.filter(x=>x!==v));return{id:`${c}+${v}+${JONG[j]} → ${a}`,q:'세 글자를 합치면?',html:`<div class="big" style="font-size:64px">${c} + ${v} + ${JONG[j]}</div>`,speak:a,choices:options(a,[...js.map(x=>addJong(syl(c,v),x)),addJong(syl(c,other),j)]),answer:a}},
-  count(){const n=hard?range(15,30):range(8,20),e=pick(THINGS);return{id:`${n}개 세기`,q:'모두 몇 개일까요?',html:rows(e,n),speak:'모두 몇 개일까요?',ok:`${n}개`,choices:near(n),answer:n}},
-  more(){const lo=hard?10:1,hi=hard?99:30,a=range(lo,hi);let b;do{b=range(lo,hi)}while(a===b);const less=Math.random()<.5,q=less?'더 작은 수는?':'더 큰 수는?';return{id:`${a}, ${b} 중 ${less?'작은':'큰'} 수`,q,html:'<div class="big">⚖️</div>',speak:q,choices:[a,b],answer:less?Math.min(a,b):Math.max(a,b)}},
-  split(){const t=hard?range(11,20):range(6,10),a=range(1,t-1);return{id:`${a} + ? = ${t}`,q:'빈칸에 알맞은 수는?',html:`<div class="big" style="font-size:60px">${a} + ? = ${t}</div>`,speak:'빈칸에 알맞은 수는 무엇일까요?',ok:`${a} 더하기 ${t-a}${eun(t-a)} ${t}`,choices:near(t-a),answer:t-a}},
+  count(){const n=hard?range(15,30):range(8,20),e=pick(THINGS);return{id:`${n}개 세기`,q:'모두 몇 개일까요?',html:rows(e,n),speak:'모두 몇 개일까?',ok:`${n}개`,choices:near(n),answer:n}},
+  more(){const lo=hard?10:1,hi=hard?99:30,a=range(lo,hi);let b;do{b=range(lo,hi)}while(a===b);const less=Math.random()<.5,q=less?'더 작은 수는?':'더 큰 수는?';return{id:`${a}, ${b} 중 ${less?'작은':'큰'} 수`,q,html:'<div class="big">⚖️</div>',speak:less?'둘 중에 더 작은 수는 뭘까?':'둘 중에 더 큰 수는 뭘까?',choices:[a,b],answer:less?Math.min(a,b):Math.max(a,b)}},
+  split(){const t=hard?range(11,20):range(6,10),a=range(1,t-1);return{id:`${a} + ? = ${t}`,q:'빈칸에 알맞은 수는?',html:`<div class="big" style="font-size:60px">${a} + ? = ${t}</div>`,speak:'빈칸에 들어갈 수는 뭘까?',ok:`${a} 더하기 ${t-a}${eun(t-a)} ${t}`,choices:near(t-a),answer:t-a}},
   plus(){const e=pick(THINGS);
-    if(hard){const a=range(2,9),b=range(2,9),c=range(1,9),n=a+b+c;return{id:`${a} + ${b} + ${c}`,q:'세 수를 더해요',html:`<div class="big" style="font-size:56px">${a} + ${b} + ${c}</div>`,speak:'모두 더하면 얼마일까요?',ok:`${a} 더하기 ${b} 더하기 ${c}${eun(c)} ${n}`,choices:near(n),answer:n}}
-    const a=range(3,10),b=range(2,10),n=a+b;return{id:`${a} + ${b}`,q:'모두 몇 개일까요?',html:`${rows(e,a)}<div class="sub">➕</div>${rows(e,b)}<div class="sub">${a} + ${b} = ?</div>`,speak:'모두 몇 개일까요?',ok:`${a} 더하기 ${b}${eun(b)} ${n}`,choices:near(n),answer:n}},
+    if(hard){const a=range(2,9),b=range(2,9),c=range(1,9),n=a+b+c;return{id:`${a} + ${b} + ${c}`,q:'세 수를 더해요',html:`<div class="big" style="font-size:56px">${a} + ${b} + ${c}</div>`,speak:'세 수를 다 더하면 얼마일까?',ok:`${a} 더하기 ${b} 더하기 ${c}${eun(c)} ${n}`,choices:near(n),answer:n}}
+    const a=range(3,10),b=range(2,10),n=a+b;return{id:`${a} + ${b}`,q:'모두 몇 개일까요?',html:`${rows(e,a)}<div class="sub">➕</div>${rows(e,b)}<div class="sub">${a} + ${b} = ?</div>`,speak:'모두 몇 개일까?',ok:`${a} 더하기 ${b}${eun(b)} ${n}`,choices:near(n),answer:n}},
   pattern(){
-    if(!hard&&Math.random()<.5){const [a,b,c]=shuffle(['🔴','🔵','🟡','🟢','⭐','❤️','🌙']),u=pick([[a,b,c],[a,a,b],[a,b,b]]),seq=Array.from({length:7},(_,i)=>u[i%3]),ans=seq.pop();return{id:`${seq.join('')} → ${ans}`,q:'다음에 올 것은?',html:`<div class="pics">${seq.join(' ')} ❓</div>`,speak:'다음에 올 것은 무엇일까요?',choices:options(ans,['🔴','🔵','🟡','🟢','⭐','❤️','🌙']),answer:ans}}
-    const d=pick(hard?[2,5,10,-1]:[1,2]),s=d<0?range(10,20):range(1,10),seq=[0,1,2,3].map(i=>s+d*i),n=s+d*4;return{id:`${seq.join(', ')}, ?`,q:'다음에 올 수는?',html:`<div class="sub" style="font-size:36px">${seq.join(', ')}, ?</div>`,speak:'다음에 올 수는 무엇일까요?',choices:near(n),answer:n}},
+    if(!hard&&Math.random()<.5){const [a,b,c]=shuffle(['🔴','🔵','🟡','🟢','⭐','❤️','🌙']),u=pick([[a,b,c],[a,a,b],[a,b,b]]),seq=Array.from({length:7},(_,i)=>u[i%3]),ans=seq.pop();return{id:`${seq.join('')} → ${ans}`,q:'다음에 올 것은?',html:`<div class="pics">${seq.join(' ')} ❓</div>`,speak:'다음에는 뭐가 올까?',choices:options(ans,['🔴','🔵','🟡','🟢','⭐','❤️','🌙']),answer:ans}}
+    const d=pick(hard?[2,5,10,-1]:[1,2]),s=d<0?range(10,20):range(1,10),seq=[0,1,2,3].map(i=>s+d*i),n=s+d*4;return{id:`${seq.join(', ')}, ?`,q:'다음에 올 수는?',html:`<div class="sub" style="font-size:36px">${seq.join(', ')}, ?</div>`,speak:'다음에 올 수는 뭘까?',choices:near(n),answer:n}},
   letter(){const a=pick(hard?ABC:ABC.slice(0,13)),f=hard?x=>x.toLowerCase():x=>x;return{id:`알파벳 ${f(a)}`,q:'잘 듣고 알파벳을 찾아요',html:'<div class="big">👂</div>',speak:a,lang:'en-US',choices:sim5(f(a),ABC.map(f)),answer:f(a)}},
   phonics(){const a=pick(Object.keys(PHON)),[e,w]=PHON[a];return{id:`${w} → ${a}`,q:'어떤 글자로 시작할까요?',html:`<div class="big">${e}</div><div class="sub">${w}</div>`,speak:w,lang:'en-US',choices:sim5(a,ABC),answer:a}},
   vocab(){const [e,w]=pick(VOCAB);return{id:`${e} ${w}`,q:'잘 듣고 그림을 찾아요',html:`<div class="big">👂</div>${hard?'':`<div class="sub">${w}</div>`}`,speak:w,lang:'en-US',choices:options(e,VOCAB.map(x=>x[0])),answer:e}},
@@ -792,7 +812,7 @@ function readRound(i,p,R){
 function takeRound(i,p,R){
   const [a,b]=p||fresh(R,()=>{const a=hard?range(11,20):i<2?range(3,6):range(6,10);return[a,range(1,hard?9:a-1)]},mid);
   R.set(mid([a,b]),[a,b]);
-  const e=pick(THINGS),n=a-b,talk=hard?`${a} 빼기 ${b}${eun(b)} 얼마일까요?`:`${b}개를 눌러서 없애 보세요`;
+  const e=pick(THINGS),n=a-b,talk=hard?`${a} 빼기 ${b}${eun(b)} 얼마일까?`:`${b}개를 콕콕 눌러서 없애 볼까?`;
   shell(i,`<p class="q">${hard?'몇 개가 남을까요?':`${b}개를 눌러서 없애요`}</p><div class="board"><div id="items" style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;font-size:38px">${Array.from({length:a},()=>`<span>${e}</span>`).join('')}</div><div class="sub">${a} − ${b} = ?</div></div><div class="choices" style="--n:${hard?2:3}"></div>`);
   app.querySelector('#spk').onclick=()=>say(talk);say(talk);
   const items=[...app.querySelectorAll('#items span')];
@@ -802,14 +822,14 @@ function takeRound(i,p,R){
   items.forEach(s=>s.onclick=()=>{
     if(gone>=b||s.dataset.gone)return;
     s.dataset.gone=1;s.style.opacity=.15;say(knAlone(++gone));
-    if(gone===b){app.querySelector('.q').textContent='이제 몇 개가 남았을까요?';ask(R.wrong)}
+    if(gone===b){app.querySelector('.q').textContent='이제 몇 개가 남았을까요?';say('이제 몇 개가 남았을까?','ko-KR',true);ask(R.wrong)}
   });
 }
 /* 개구리가 뒤로 뛰기 */
 function hopRound(i,p,R){
   const [a,b]=p||fresh(R,()=>{const a=hard?range(11,20):i<2?range(3,6):range(5,10);return[a,range(1,hard?9:Math.min(5,a-1))]},mid);
   R.set(mid([a,b]),[a,b]);
-  const n=a-b,max=a>10?20:10,talk=`개구리가 ${a}에서 뒤로 ${b}칸 뛰어요`;
+  const n=a-b,max=a>10?20:10,talk=`개구리가 ${a}에서 뒤로 ${b}칸 뛸 거야. 버튼을 눌러서 뛰게 해 줘!`;
   shell(i,`<p class="q">뒤로 ${b}칸 뛰어요</p><div class="board"><div id="line" style="display:grid;grid-template-columns:repeat(${max>10?7:6},${max>10?38:44}px);gap:6px"></div><div class="sub">${a} − ${b} = ?</div></div><div class="opt"><button id="hop">🐸 뒤로 한 칸</button></div><div class="choices" style="--n:${hard?2:3}"></div>`);
   app.querySelector('#spk').onclick=()=>say(talk);say(talk);
   let at=a,left=b;
@@ -819,18 +839,18 @@ function hopRound(i,p,R){
   hop.onclick=()=>{
     if(!left)return;
     at--;left--;draw();say(knAlone(b-left));
-    if(!left){hop.parentNode.remove();app.querySelector('.q').textContent='개구리는 몇에 있을까요?';answers(near(n),n,()=>R.right(`${a} 빼기 ${b}${eun(b)} ${n}`),R.wrong)}
+    if(!left){hop.parentNode.remove();app.querySelector('.q').textContent='개구리는 몇에 있을까요?';say('개구리는 지금 몇에 있을까?','ko-KR',true);answers(near(n),n,()=>R.right(`${a} 빼기 ${b}${eun(b)} ${n}`),R.wrong)}
   };
 }
 /* 짝을 지어 보고 차이 찾기 */
 function diffRound(i,p,R){
   const [a,b]=p||fresh(R,()=>{const a=hard?range(7,10):range(3,7);return[a,range(1,a-1)]},mid);
   R.set(mid([a,b]),[a,b]);
-  const n=a-b,[e,f]=shuffle(THINGS),talk='윗줄이 몇 개 더 많을까요?';
+  const n=a-b,[e,f]=shuffle(THINGS),talk='윗줄이 몇 개 더 많을까?';
   const row=(x,c)=>`<div style="display:grid;grid-template-columns:repeat(10,30px);font-size:25px">${`<span>${x}</span>`.repeat(c)}</div>`;
   shell(i,`<p class="q">윗줄이 몇 개 더 많을까요?</p><div class="board">${row(e,a)}${row(f,b)}<div class="sub">${a} − ${b} = ?</div></div><div class="choices" style="--n:${hard?2:3}"></div>`);
   app.querySelector('#spk').onclick=()=>say(talk);say(talk);
-  answers(near(n),n,()=>R.right(`${n}개 더 많아요`),R.wrong);
+  answers(near(n),n,()=>R.right(`윗줄이 ${n}개 더 많아!`),R.wrong);
 }
 /* 이야기로 빼기 */
 function storyRound(i,p,R){
@@ -846,7 +866,7 @@ function storyRound(i,p,R){
 function drillRound(i,p,R){
   const [a,b]=p||fresh(R,()=>{const a=hard?range(10,20):range(3+i,6+i);return[a,hard?range(2,9):i<2?i+1:range(1,a-1)]},mid);
   R.set(mid([a,b]),[a,b]);
-  const n=a-b,text=`${a} 빼기 ${b}${eun(b)} 얼마일까요?`;
+  const n=a-b,text=`${a} 빼기 ${b}${eun(b)} 얼마일까?`;
   shell(i,`<p class="q">빼기를 해요</p><div class="board"><div class="big" style="font-size:72px">${a} − ${b}</div><div id="help"></div></div><div class="choices" style="--n:${hard?2:3}"></div>`);
   app.querySelector('#spk').onclick=()=>say(text);say(text);
   answers(near(n),n,()=>R.right(`${a} 빼기 ${b}${eun(b)} ${n}`),()=>{R.wrong();app.querySelector('#help').innerHTML=rows('🔵',a,b)});
@@ -857,7 +877,7 @@ function minusMenu(){
   page('➖ 빼기',`<div class="menu">${subs.map(k=>`<button data-game="${k}" class="${missionOpen(k)?'mis-on':''}"><i>${G[k].e}</i>${G[k].s}${missionOpen(k)?'<span class="mbadge">🎯 ⭐×2</span>':''}</button>`).join('')}${due?`<button id="redo" style="--c:#ffc93c"><i>🔁</i>틀린 문제<small>${due}개 다시 풀기</small></button>`:''}</div>`);
   app.querySelectorAll('[data-game]').forEach(b=>tap2(b,G[b.dataset.game].n,()=>openGame(b.dataset.game)));
   if(due)tap2(app.querySelector('#redo'),'틀린 문제 다시 풀기',retryMinus);
-  say('어떤 빼기를 해 볼까요? 한 번 누르면 이름을 읽어 줘요');
+  say('어떤 빼기를 해 볼까? 한 번 누르면 이름을 읽어 줄게');
 }
 /* ───────── 구구단: 묶어 세기 → 식 → 듣고 따라 하기 → 짝 맞추기. 2·5·10단부터, 잘하면 다음 단이 열림 ───────── */
 const DAN_ORDER=[2,5,10,3,4,6,7,8,9];
@@ -873,7 +893,7 @@ function danPick(){const t=tstate(),o=t.open;return Math.random()<.5?o[o.length-
 function danRec(a,ok){
   const t=tstate(),d=t.d[a]||(t.d[a]={n:0,ok:0});d.n++;if(ok)d.ok++;
   const last=t.open[t.open.length-1],L=t.d[last],nx=DAN_ORDER[DAN_ORDER.indexOf(last)+1];
-  if(nx&&L&&L.n>=10&&L.ok/L.n>=.8&&!t.open.includes(nx)){t.open.push(nx);toast(`🔓 ${nx}단이 열렸어요!`);fanfare();later(()=>say(`${kn(nx)} 단이 열렸어요!`,'ko-KR',true),900)}
+  if(nx&&L&&L.n>=10&&L.ok/L.n>=.8&&!t.open.includes(nx)){t.open.push(nx);toast(`🔓 ${nx}단이 열렸어요!`);fanfare();later(()=>say(`우와, ${sino(nx)}단이 열렸어!`,'ko-KR',true),900)}
   saveStats();
 }
 const tChoices=(a,b)=>{const p=a*b,smart=[...new Set([a*(b-1),a*(b+1),(a+1)*b,p+1,p-1,p+2,p-2])].filter(x=>x>0&&x!==p);return shuffle([p,...[...shuffle(smart),...shuffle(nums(Math.max(1,p-4),p+4).filter(x=>x!==p&&!smart.includes(x)))].slice(0,4)])};
@@ -881,7 +901,7 @@ const tChoices=(a,b)=>{const p=a*b,smart=[...new Set([a*(b-1),a*(b+1),(a+1)*b,p+
 function tgroupRound(i,p,R){
   const [a,b,ei]=p||fresh(R,()=>{const a=danPick();return[a,range(2,a>=6?5:hard?9:6),rnd(THINGS.length)]},x=>`${x[0]} × ${x[1]}`);
   R.set(`${a} × ${b}`,[a,b,ei]);
-  const e=THINGS[ei]||THINGS[0],n=a*b,talk=`${a}개씩 ${b}묶음이면 모두 몇 개일까요?`;
+  const e=THINGS[ei]||THINGS[0],n=a*b,talk=`${a}개씩 ${b}묶음이면 모두 몇 개일까?`;
   const box=`<span class="grp">${`<i>${e}</i>`.repeat(a)}</span>`;
   shell(i,`<p class="q">${a}개씩 ${b}묶음이면 모두 몇 개?</p><div class="board"><div class="grps">${box.repeat(b)}</div><div class="sub">${a} × ${b} = ?</div></div><div class="choices" style="--n:${hard?2:3}"></div>`);
   app.querySelector('#spk').onclick=()=>say(talk);say(talk);
@@ -912,7 +932,7 @@ function tlearn(dan){
   app.querySelectorAll('[data-b]').forEach(x=>x.onclick=()=>{const b=+x.dataset.b;say(chant(dan,b));x.classList.add('ok');heard.add(b);if(heard.size===9)done()});
   app.querySelector('#all').onclick=()=>{hush();nums(1,9).forEach(b=>{say(chant(dan,b),'ko-KR',true);heard.add(b)});app.querySelectorAll('[data-b]').forEach(x=>x.classList.add('ok'));done()};
   tap2(app.querySelector('#go'),'문제 풀기',()=>openGame('tquiz'));
-  say(`${kn(dan)} 단을 들어 봐요. 한 줄씩 누르면 읽어 줘요. 듣고 따라 말해 보세요`);
+  say(`${sino(dan)}단을 같이 들어 보자. 한 줄씩 누르면 읽어 줄게. 듣고 따라 말해 봐!`);
 }
 /* 짝 맞추기: 2×3 ↔ 6 */
 function tmatchGame(){
@@ -922,7 +942,7 @@ function tmatchGame(){
   const deck=shuffle(pairs.flatMap(([a,b])=>[{v:a*b,t:`${a}×${b}`,s:chantQ(a,b)},{v:a*b,t:String(a*b),s:sino(a*b)}]));
   app.innerHTML=`<div class="bar"><button id="back">🏠</button><div class="dots title">구구단 짝 맞추기${boostNow?'<span class="boost">🎯 ⭐×2</span>':''}</div></div><div class="cards">${deck.map(()=>'<button class="back">?</button>').join('')}</div><div class="msg" id="msg"></div>`;
   app.querySelector('#back').onclick=home;
-  say('같은 값끼리 짝을 맞춰요');
+  say('같은 값끼리 짝을 맞춰 보자!');
   let open=[],found=0,lock=false;
   const cards=[...app.querySelectorAll('.cards button')];
   cards.forEach(c=>c.style.fontSize='26px');
@@ -945,7 +965,7 @@ function timesMenu(){
   page('✖️ 구구단',`<p class="q" style="font-size:17px">열린 단: ${t.open.join(' · ')}단 ${DAN_ORDER.length>t.open.length?`<br><small style="font-size:14px;opacity:.7">🔓 ${t.open[t.open.length-1]}단을 열 번 넘게 풀고 거의 다 맞히면 다음 단이 열려요</small>`:''}</p>
   <div class="menu">${subs.map(k=>`<button data-game="${k}" class="${missionOpen(k)?'mis-on':''}"><i>${G[k].e}</i>${G[k].s}${missionOpen(k)?'<span class="mbadge">🎯 ⭐×2</span>':''}</button>`).join('')}</div>`);
   app.querySelectorAll('[data-game]').forEach(b=>tap2(b,G[b.dataset.game].sp||G[b.dataset.game].n,()=>openGame(b.dataset.game)));
-  say('구구단이에요. 어떤 놀이를 해 볼까요?');
+  say('구구단이야. 어떤 놀이를 해 볼까?');
 }
 
 /* 빼기 5종에서 틀린 문제만 모아 풀기 */
@@ -1026,7 +1046,7 @@ function themeMenu(){
   run++;hush();flow=null;
   page('무엇을 배울까요?',`<div class="menu">${THEMES.map(([n,list],i)=>`<button data-t="${i}">${n}<small>⭐ ${list.filter(w=>level(w)>=3).length} / ${list.length}</small></button>`).join('')}</div>`);
   app.querySelectorAll('[data-t]').forEach(b=>tap2(b,THEMES[+b.dataset.t][0],()=>learn(weakest(THEMES[+b.dataset.t][1],3),0)));
-  say('무엇을 배울까요?');
+  say('무엇을 배워 볼까?');
 }
 /* 1단계: 카드로 3개 익히기 */
 function learn(set,i){
@@ -1085,13 +1105,13 @@ function stickerBoard(pg,fresh){
   app.querySelector('#prev').onclick=()=>stickerBoard(pg-1);
   app.querySelector('#nextp').onclick=()=>stickerBoard(pg+1);
   if(left)tap2(app.querySelector('#get'),'스티커 붙이기',chooseSticker);
-  if(fresh!=null)say('스티커를 붙였어요!');else if(left)say(`스티커를 ${left}개 붙일 수 있어요`);
+  if(fresh!=null)say(fresh1('stk',['스티커 붙였다!','짠! 예쁘게 붙였어!','스티커판이 점점 멋져진다!']));else if(left)say(`스티커를 ${left}개 붙일 수 있어`);
 }
 function chooseSticker(){
   run++;
   const three=shuffle(STICKERS).slice(0,3);
   page('🎁 스티커 고르기',`<p class="q">마음에 드는 스티커를 골라요</p><div class="choices" style="--n:3">${three.map(s=>`<button>${s}</button>`).join('')}</div>`);
-  say('마음에 드는 스티커를 골라요');
+  say('마음에 드는 스티커를 골라 봐!');
   app.querySelectorAll('.choices button').forEach((b,j)=>b.onclick=()=>{
     if(!unclaimed())return stickerBoard();
     stickers.push(three[j]);store.set('kid-stickers',stickers);beep(true);{const d=dayRec();d.sk=(d.sk||0)+1;saveDays()}
@@ -1131,27 +1151,27 @@ function petPage(fx,gain){
   tap2(app.querySelector('#brd'),`그림판 보기. ${P.board.size}칸 중에 ${P.board.filled.length}칸 채웠어요`,()=>boardPage());
   const pe=app.querySelector('#pe');
   pe.onclick=()=>{pe.classList.remove('wiggle','munch','grow');void pe.offsetWidth;pe.classList.add('wiggle');
-    say(ps.grown?'고마워요! 나 다 컸어요':ps.st?pick(['간지러워요!','또 놀자!','배고파요, 먹이 주세요','사랑해요!']):pick(['톡톡, 알 속에서 소리가 나요','무엇이 나올까요?']))};
+    say(ps.grown?'고마워! 나 이제 다 컸어':ps.st?fresh1('pet',['히히, 간지러워!','또 놀자!','배고파, 먹이 줄래?','사랑해!','같이 놀아서 좋아!']):fresh1('egg',['톡톡, 알 속에서 소리가 나','누가 나올까? 두근두근!']))};
   const give=n=>{
     const r=feed(n);if(!r)return;
     const now=petStage();
     if(r==='up'){
       petPage('grow');boom(3);confetti(40);fanfare();
-      say(now.grown?`다 컸어요! ${now.name}, 최고!`:now.st===1?`알이 깨졌어요! 안녕, ${now.name}!`:`쑥쑥 자랐어요! 짜잔, ${now.name}!`);
-    }else{petPage('munch',n);beep(true);say(pick(['냠냠','맛있어요!','냠냠 쩝쩝','고마워요!']))}
+      say(now.grown?`우와, 다 컸다! ${now.name}, 최고!`:now.st===1?`알이 깨졌어! 안녕, ${now.name}!`:`쑥쑥 자랐어! 짜잔, ${now.name}!`);
+    }else{petPage('munch',n);beep(true);say(fresh1('yum',['냠냠!','음~ 맛있다!','냠냠 쩝쩝','고마워!','배부르다~']))}
     if(celDue())later(()=>celebrate(()=>petPage()),r==='up'?2600:1200);
   };
   if(ps.grown)tap2(app.querySelector('#move'),'그림판에 붙이고 새 알 받기',()=>{
     const done=growUp();
     if(done)return boardDone(done);
     boardPage(P.board.filled.length-1);boom(2);fanfare();
-    say(`그림판에 한 칸 붙었어요! ${P.board.size-P.board.filled.length}칸 남았어요. 그리고 알을 하나 낳았어요. 무엇이 나올까요?`);
+    say(`그림판에 한 칸 붙었어! 이제 ${P.board.size-P.board.filled.length}칸 남았어. 그리고 알을 하나 낳았네. 누가 나올까?`);
   });
   else{
     app.querySelector('#one').onclick=()=>give(1);
     const all=app.querySelector('#all');if(all)all.onclick=()=>give(ps.need);
   }
-  if(!fx)say(ps.grown?`${ps.name}, 다 컸어요! 친구 마을로 보내 주세요`:f?`${ps.name}에게 먹이를 줄 수 있어요. 먹이 주기를 눌러요`:'별을 모으면 먹이가 생겨요. 게임을 하고 다시 와요');
+  if(!fx)say(ps.grown?`${ps.name}, 다 컸어! 친구 마을로 보내 줄까?`:f?`${ps.name}한테 먹이를 줄 수 있어. 먹이 주기를 눌러 봐!`:'별을 모으면 먹이가 생겨. 게임하고 다시 오자!');
 }
 
 /* 다 자란 친구 → 그림판에 붙이고 알을 낳는다. 그림판이 다 차면 기록을 남기고 새 그림판 */
@@ -1180,7 +1200,7 @@ function boardPage(fresh){
   <p class="q" style="font-size:16px;line-height:1.5">친구를 다 키우면 그림판에 한 칸씩 붙어요<br>앞으로 ${left}칸 남았어요</p>
   <div class="row"><button id="pet2" class="gold">🐾 친구 키우러 가기</button></div>`);
   tap2(app.querySelector('#pet2'),'친구 키우러 가기',()=>petPage());
-  if(fresh==null)say(`${B.no}번째 그림판이에요. ${B.size}칸 중에 ${B.filled.length}칸 채웠어요. 다 채우면 ${B.gift?B.gift+' 선물':'부모님이 선물'}을 주세요!`);
+  if(fresh==null)say(`${B.no}번째 그림판이야. ${B.size}칸 중에 ${B.filled.length}칸 채웠어. 다 채우면 부모님이 ${B.gift?B.gift+' 선물':'선물'}을 주실 거야!`);
 }
 function boardDone(d){
   run++;hush();flow=null;
@@ -1189,7 +1209,7 @@ function boardDone(d){
   <p class="q" style="font-size:17px">새 그림판이 시작됐어요. 다음 선물도 모아 봐요!</p>
   <div class="row"><button id="nb" class="gold">🖼️ 새 그림판 보기</button><button id="back">🏠 처음으로</button></div></div>`;
   fanfare();boom(5);confetti(60);setTimeout(()=>confetti(50),1600);setTimeout(()=>boom(3),2600);
-  say(`우와! 그림판을 다 채웠어요! 부모님께 ${d.gift?d.gift+' 선물':'선물'}을 받아요! 정말 대단해요!`);
+  say(`우와! 그림판을 다 채웠어! 부모님께 ${d.gift?d.gift+' 선물':'선물'}을 받자! 정말 대단해!`);
   tap2(app.querySelector('#nb'),'새 그림판 보기',()=>boardPage());
   app.querySelector('#back').onclick=home;
 }
@@ -1213,8 +1233,8 @@ function showMap(o={}){
   go.onclick=mapGo;app.querySelector('.isl.cur').onclick=mapGo;
   if(from!==p)later(()=>{tok.style.left=X[p]+'%';tok.style.top=y(p)+'px'},120);
   const name=`${isl+1}번째 섬, ${T?'보물섬이에요. 보물상자를 열어 보세요':label}`;
-  if(o.walk&&p===0&&isl>0){boom(3);fanfare();say(`새 섬나라에 도착했어요! ${W.n}. ${name}`)}
-  else say(o.walk?`다음 섬으로 왔어요! ${name}`:`${name}! 출발을 눌러요`);
+  if(o.walk&&p===0&&isl>0){boom(3);fanfare();say(`새 섬나라에 도착했어! ${W.n}. ${name}`)}
+  else say(o.walk?`다음 섬으로 왔어! ${name}`:`${name}! 출발을 눌러 봐`);
   if(o.auto){
     const base=go.textContent;let c=3;
     const tick=()=>{if(c===0)return mapGo();go.textContent=`${base} ${c}`;c--;later(tick,1000)};
@@ -1245,8 +1265,8 @@ function missionPage(){
   page('🎯 오늘의 미션',`<div class="mis">${D.ms.map((m,j)=>{const ok=m.n>=m.t;return`<button data-m="${j}" class="${ok?'ok':''}"><i>${ok?'✅':m.icon}</i><span>${m.label}${m.t>1?`<small>${m.n} / ${m.t}</small>`:''}</span><b>${ok?'완료!':'하러 가기 ▶'}</b></button>`}).join('')}</div>
   <p class="q" style="font-size:17px;margin-top:18px;line-height:1.5">${D.done?'🏆 오늘 미션을 다 했어요! 내일 새 미션이 나와요':`🏃 몸풀기 → 💪 집중 → 🎉 마무리 순서로 해 봐요<br>🎯 미션 게임은 별을 2배로 받고, 끝나면 선물상자가 나와요<br>✨ 3개를 다 하면 반짝 스티커${D.other?'':'<br>🏃 다른 게임보다 먼저 다 하면 반짝 스티커 1장 + 먹이 10개 더!'}`}</p>`);
   app.querySelectorAll('[data-m]').forEach(b=>{const m=D.ms[+b.dataset.m];
-    if(m.n>=m.t)b.onclick=()=>say(m.label+'. 완료했어요!');else tap2(b,m.label,()=>goMission(m))});
-  say(D.done?'오늘 미션을 다 했어요. 정말 잘했어요!':`오늘의 미션이에요. ${D.ms.map((m,j)=>`${['하나','둘','셋'][j]}, ${m.label}${m.n>=m.t?', 완료':''}.`).join(' ')} 미션 게임을 하면 별을 두 배로 받아요!`);
+    if(m.n>=m.t)b.onclick=()=>say(m.label+'. 이건 벌써 다 했어!');else tap2(b,m.label,()=>goMission(m))});
+  say(D.done?'오늘 미션은 다 했어. 정말 잘했어!':`오늘의 미션이야. ${D.ms.map((m,j)=>`${['하나','둘','셋'][j]}, ${m.label}${m.n>=m.t?', 완료':''}.`).join(' ')} 미션 게임을 하면 별을 두 배로 받아!`);
 }
 
 /* ───────── 어른용 확인 화면 (길게 누른 뒤 곱셈 문제) ───────── */
@@ -1259,6 +1279,28 @@ function parentGate(note){
   app.querySelector('#ok').onclick=go;
   inp.onkeydown=e=>{if(e.key==='Enter')go()};
   inp.focus();
+}
+/* 어른용: 읽어 주는 목소리 고르기 (이 기기에만 저장) */
+const SAMPLE='안녕! 나는 같이 놀 친구야. 우와, 정말 잘했어! 사과는 모두 몇 개일까?';
+const RATES=[[.85,'천천히'],[.95,'보통'],[1.05,'조금 빠르게']];
+function koVoices(){return voices.filter(v=>v&&langOf(v).startsWith('ko')).sort((a,b)=>voiceScore(b,'ko-KR')-voiceScore(a,'ko-KR'))}
+function voiceHTML(){
+  const list=koVoices(),auto=!VSET.ko||!list.some(v=>v.name===VSET.ko),rate=+VSET.rate||.95;
+  const btn=(id,label,on)=>`<button data-v="${esc(id)}" class="${on?'gold':''}" style="font-size:15px;padding:9px 14px;margin:4px">${label}</button>`;
+  return`<p class="pnote" style="margin-top:0">누르면 바로 들어 보고, 그 목소리로 바뀌어요.</p>
+  <div>${btn('','✨ 자동 (가장 좋은 목소리)',auto)}${list.map(v=>btn(v.name,esc(v.name)+(v.localService?'':' 🌐'),!auto&&v.name===VSET.ko)).join('')}</div>
+  ${list.length?'':'<p class="pnote" style="color:#c0392b">이 기기에서 한국어 목소리를 아직 못 찾았어요. 잠시 뒤 다시 불러오기를 눌러 주세요.</p>'}
+  <div style="margin-top:8px"><b style="font-size:15px">빠르기</b> ${RATES.map(([r,l])=>`<button data-r="${r}" class="${Math.abs(r-rate)<.01?'gold':''}" style="font-size:15px;padding:9px 14px;margin:4px">${l}</button>`).join('')}<button id="vre" style="font-size:15px;padding:9px 14px;margin:4px">🔄 다시 불러오기</button></div>
+  <p class="pnote">🌐 표시는 인터넷이 될 때 쓰는 목소리예요. 인터넷이 끊기면 기기 목소리로 저절로 바뀌어요.<br>더 자연스러운 목소리 받기(무료)<br>· 아이패드: 설정 → 손쉬운 사용 → 읽고 말하기 → 음성 → 한국어에서 「유나」의 향상됨(또는 프리미엄) 목소리를 내려받고, 사파리를 다시 연 뒤 여기서 그 목소리를 고르세요.<br>· 안드로이드: 설정 → 일반(또는 일반 관리) → 텍스트 음성 변환에서 엔진을 Google로 바꾸고, 톱니바퀴 → 음성 데이터 설치 → 한국어에서 목소리를 받으세요.</p>`;
+}
+function voiceWire(){
+  app.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{
+    if(b.dataset.v)VSET.ko=b.dataset.v;else delete VSET.ko;saveVoice();
+    app.querySelectorAll('[data-v]').forEach(x=>x.classList.toggle('gold',x===b));say(SAMPLE)});
+  app.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{
+    VSET.rate=+b.dataset.r;saveVoice();
+    app.querySelectorAll('[data-r]').forEach(x=>x.classList.toggle('gold',x===b));say(SAMPLE)});
+  const re=app.querySelector('#vre');if(re)re.onclick=()=>{loadVoices();parentPage()};
 }
 function parentPage(){
   run++;hush();
@@ -1300,6 +1342,7 @@ function parentPage(){
   <h2>🎮 게임별 (많이 한 순서)</h2><div class="pbox">${gameHTML||'<p class="pnote">아직 기록이 없어요</p>'}</div>
   ${idle.length?`<p class="pnote" style="margin-top:8px">아직 안 한 게임</p><div class="chips">${idle.map(x=>`<span>${x.e} ${x.name} · 별×${x.dw}</span>`).join('')}</div>`:''}
   <h2>👤 계정</h2><div class="pbox"><p style="font-weight:800;margin:4px 0">지금 계정: ${TEST?'🔧 테스트 (아이 기록과 따로 저장)':'🧒 학습 (아이 기록)'}</p><div class="row" style="margin-top:8px;justify-content:flex-start"><button id="swp" style="font-size:16px;padding:10px 16px">계정 바꾸기</button>${TEST?'<button id="wipe" style="font-size:16px;padding:10px 16px;color:#c0392b">테스트 기록 모두 지우기</button>':''}</div><p class="pnote">※ 계정은 이 기기 안에서만 나뉩니다. 휴대폰과 아이패드의 기록은 서로 공유되지 않습니다.</p></div>
+  <h2>🔊 읽어 주는 목소리</h2><div class="pbox">${voiceHTML()}</div>
   <h2>⏰ 하루 놀이 시간</h2><div class="pbox">
   <p style="font-weight:800;margin:4px 0">오늘 쓴 시간 약 ${Math.round(usedSec()/60)}분${limitNow()?` · 잠금 ${limitNow()}분${extNow()?` (오늘 ${extNow()}분 추가)`:''}${timeUp()?' · 🔒 지금 잠김':''}`:' · 잠금 없음'}</p>
   <div class="fix" style="margin-top:8px;flex-wrap:wrap"><label style="font-weight:700">마무리 권유 <select id="lim" class="sel">${[20,25,30,40,0].map(n=>`<option value="${n}" ${n===P.limit?'selected':''}>${n?n+'분':'안 함'}</option>`).join('')}</select></label>
@@ -1321,6 +1364,7 @@ function parentPage(){
   <p class="note">※ ‘한 번에 맞힘’은 처음 고른 답이 정답인 비율입니다.<br>※ 틀린 문제는 다음 판에 다시 나오고, 두 번 맞히면 그만 나옵니다. 빼기는 「빼기 → 틀린 문제」에서 모아 풀 수 있어요.<br>※ 첫 화면 버튼은 한 번 누르면 이름을 소리로 읽어 주고, 한 번 더 누르면 시작합니다.<br>※ 별: 한 번에 맞히면 1개(도전 모드 2개) × 게임 난이도 계수, 틀린 뒤 맞히면 0개, 오늘의 미션 게임은 2배. 별 1개가 친구 먹이 1개가 되고, 별 10개마다 스티커 1장을 받습니다(별은 줄지 않습니다).<br>※ 게임별·과목별 기록은 12월 26일부터, 날짜별 기록과 논 시간은 이번 업데이트부터 쌓입니다. 논 시간은 화면을 누른 간격으로 어림한 값입니다.<br>※ 보라색 표시는 게임별 현재 단계(쉬움·보통·어려움)예요. 연달아 2문제를 틀리면 한 단계 쉽게, 5문제 연속 한 번에 맞히면 한 단계 어렵게 저절로 바뀝니다. 「도전」을 켜면 늘 어려움입니다. 쉬움 단계는 보기가 3개예요.<br>※ 막대 색: 초록 80% 이상 · 주황 60~79% · 빨강 60% 미만.<br>※ 별×숫자는 게임 난이도 계수입니다(쉬움 1 · 보통 1.5 · 어려움 2, 짝 맞추기·읽기·빼기 이야기/식·구구단 식은 2). 10문제 이상 풀었는데 정답률이 50%보다 낮으면 0.5를 더 줍니다. 1.5개처럼 남는 별은 모아 두었다가 1개가 되면 줍니다.<br>※ 기록은 이 기기(브라우저)에만 저장됩니다.</p>
   </div>`);
   app.querySelector('#swp').onclick=()=>setProfile(null);
+  voiceWire();
   app.querySelector('#limok').onclick=()=>{
     const a=+app.querySelector('#lim').value,b=+app.querySelector('#lck').value;
     if(a&&b&&a>b)return app.querySelector('#limmsg').textContent='마무리 권유는 잠금보다 짧아야 해요';
