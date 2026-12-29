@@ -975,40 +975,292 @@ function retryMinus(){
   play('minus',0,{used:new Set(),total:q.length,queue:q});
 }
 
-/* ───────── 따라 쓰기: 흐린 글자를 60% 이상 덮으면 성공 ───────── */
-function traceRound(key){return(i,p,R,S)=>{
-  const pool=key==='traceKo'?['곰','문','별','달','산','밤','눈','손','발','공','집','책','밥','옷','꽃','닭']:key==='traceEn'?ABC:nums(10,hard?99:20).map(String);
-  S.list=S.list||shuffle(pool).slice(0,ROUNDS);
-  let ch=S.list[i];if(key==='traceEn'&&hard)ch=ch.toLowerCase();
-  R.set(ch,null);
-  const lang=key==='traceEn'?'en-US':'ko-KR';
-  const size=key==='traceNum'?250:300,width=key==='traceEn'?38:28;
-  shell(i,`<p class="q">손가락으로 따라 써요</p><canvas width="420" height="420"></canvas><div class="row"><button id="clr">지우기</button></div>`);
-  app.querySelector('#spk').onclick=()=>say(ch,lang);say(ch,lang);
-  const make=()=>{const c=document.createElement('canvas');c.width=c.height=420;return c.getContext('2d',{willReadFrequently:true})};
-  const cv=app.querySelector('canvas'),g=cv.getContext('2d'),m=make(),k=make();
-  if(!g||!m||!k)return;
-  const glyph=(c,color)=>{c.font=`bold ${size}px "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillStyle=color;c.fillText(ch,210,225)};
-  glyph(m,'#000');
-  const target=m.getImageData(0,0,420,420).data;
-  k.lineWidth=width;k.lineCap=k.lineJoin='round';k.strokeStyle=TABS[tab].c;
-  const draw=()=>{g.clearRect(0,0,420,420);glyph(g,'#eadfcb');g.drawImage(k.canvas,0,0)};
-  draw();
-  let last=null,done=false;
-  const at=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*420/r.width,(e.clientY-r.top)*420/r.height]};
-  const line=(a,b)=>{k.beginPath();k.moveTo(...a);k.lineTo(b[0]+.1,b[1]);k.stroke();draw()};
-  cv.onpointerdown=e=>{if(done)return;cv.setPointerCapture(e.pointerId);last=at(e);line(last,last)};
-  cv.onpointermove=e=>{if(!last||done)return;const p=at(e);line(last,p);last=p};
-  cv.onpointerup=cv.onpointercancel=()=>{
-    if(!last||done)return;last=null;
-    const d=k.getImageData(0,0,420,420).data;let need=0,hit=0,used=0,out=0;
-    for(let q=3;q<d.length;q+=16){const t=target[q]>128,u=d[q]>128;if(t){need++;if(u)hit++}if(u){used++;if(!t)out++}}
-    if(need&&hit/need>=.6){
-      if(out/used>.65){miss(cv);k.clearRect(0,0,420,420);draw();return}
-      done=true;R.right(ch,lang);
-    }
+/* ───────── 따라 쓰기: 획순대로 한 획씩 ─────────
+   획 데이터는 0~100 칸 좌표(왼쪽 위 0,0)이고, 한 획은 '쓰는 방향' 순서의 점 목록이다.
+   한글: 초등 국어 교과서 자모 획순(위→아래, 왼쪽→오른쪽 / 글자는 초성→중성→종성).
+   영어·숫자: 미국 초등 표준 필기(Zaner-Bloser 방식) 획순. 숫자 4·5는 우리 교과서와 같다.
+   판정은 너그럽게: 손을 떼었다 이어 써도 되고, 순서·방향이 크게 틀릴 때만 다시 보여 준다. */
+const TR=(()=>{
+  const Q=(a,c,b,n=12)=>Array.from({length:n+1},(_,i)=>{const t=i/n,u=1-t;return[u*u*a[0]+2*u*t*c[0]+t*t*b[0],u*u*a[1]+2*u*t*c[1]+t*t*b[1]]});
+  const C=(a,c,d,b,n=14)=>Array.from({length:n+1},(_,i)=>{const t=i/n,u=1-t;return[u*u*u*a[0]+3*u*u*t*c[0]+3*u*t*t*d[0]+t*t*t*b[0],u*u*u*a[1]+3*u*u*t*c[1]+3*u*t*t*d[1]+t*t*t*b[1]]});
+  /* 타원 호: 각도는 화면 기준(0=오른쪽, 90=아래). 각이 줄면 시계 반대 방향 */
+  const A=(cx,cy,rx,ry,a0,a1)=>{const n=Math.max(8,Math.round(Math.abs(a1-a0)/8));return Array.from({length:n+1},(_,i)=>{const a=(a0+(a1-a0)*i/n)*Math.PI/180;return[cx+rx*Math.cos(a),cy+ry*Math.sin(a)]})};
+  const S=(...ps)=>ps.flatMap(p=>typeof p[0]==='number'?[p]:p);
+  const ring=(cx,cy,rx,ry)=>A(cx,cy,rx,ry,-90,-450); /* 위에서 시작해 왼쪽으로 한 바퀴 */
+  /* 한글 자음 */
+  const K={
+    'ㄱ':[S([14,20],[84,20],Q([84,20],[84,64],[64,90]))],
+    'ㄴ':[S([18,12],[18,82],[88,82])],
+    'ㄷ':[S([16,18],[84,18]),S([16,18],[16,82],[88,82])],
+    'ㄹ':[S([16,12],[82,12],[82,48]),S([18,48],[82,48]),S([18,48],[18,88],[88,88])],
+    'ㅁ':[S([18,16],[18,86]),S([18,16],[82,16],[82,86]),S([18,86],[82,86])],
+    'ㅂ':[S([20,10],[20,88]),S([80,10],[80,88]),S([20,48],[80,48]),S([20,88],[80,88])],
+    'ㅅ':[Q([50,10],[46,58],[12,90]),Q([40,52],[58,78],[88,90])],
+    'ㅇ':[ring(50,50,34,38)],
+    'ㅈ':[S([14,16],[80,16],Q([80,16],[52,56],[12,90])),Q([45,54],[62,78],[88,90])],
+    'ㅊ':[S([47,2],[53,14]),S([14,26],[80,26],Q([80,26],[52,62],[12,92])),Q([45,62],[62,82],[88,92])],
+    'ㅋ':[S([14,16],[84,16],Q([84,16],[84,62],[64,90])),S([16,52],[80,52])],
+    'ㅌ':[S([18,12],[84,12]),S([18,48],[82,48]),S([18,12],[18,86],[88,86])],
+    'ㅍ':[S([10,16],[90,16]),S([34,16],[34,84]),S([66,16],[66,84]),S([10,84],[90,84])],
+    'ㅎ':[S([47,2],[53,14]),S([14,28],[86,28]),ring(50,66,27,24)],
   };
-  app.querySelector('#clr').onclick=()=>{if(done)return;k.clearRect(0,0,420,420);draw()};
+  /* 한글 모음 */
+  const M={
+    'ㅏ':[S([36,4],[36,96]),S([36,50],[74,50])],
+    'ㅐ':[S([26,4],[26,96]),S([26,50],[54,50]),S([74,4],[74,96])],
+    'ㅑ':[S([36,4],[36,96]),S([36,36],[72,36]),S([36,64],[72,64])],
+    'ㅒ':[S([26,4],[26,96]),S([26,36],[54,36]),S([26,64],[54,64]),S([74,4],[74,96])],
+    'ㅓ':[S([22,50],[62,50]),S([62,4],[62,96])],
+    'ㅔ':[S([14,50],[46,50]),S([46,4],[46,96]),S([76,4],[76,96])],
+    'ㅕ':[S([22,36],[62,36]),S([22,64],[62,64]),S([62,4],[62,96])],
+    'ㅖ':[S([12,36],[44,36]),S([12,64],[44,64]),S([44,4],[44,96]),S([76,4],[76,96])],
+    'ㅗ':[S([50,8],[50,54]),S([4,58],[96,58])],
+    'ㅛ':[S([34,8],[34,54]),S([66,8],[66,54]),S([4,58],[96,58])],
+    'ㅜ':[S([4,38],[96,38]),S([50,38],[50,92])],
+    'ㅠ':[S([4,38],[96,38]),S([34,38],[34,92]),S([66,38],[66,92])],
+    'ㅡ':[S([4,50],[96,50])],
+    'ㅣ':[S([50,4],[50,96])],
+  };
+  const PAIR={'ㄲ':'ㄱㄱ','ㄸ':'ㄷㄷ','ㅃ':'ㅂㅂ','ㅆ':'ㅅㅅ','ㅉ':'ㅈㅈ','ㄳ':'ㄱㅅ','ㄵ':'ㄴㅈ','ㄶ':'ㄴㅎ','ㄺ':'ㄹㄱ','ㄻ':'ㄹㅁ','ㄼ':'ㄹㅂ','ㄽ':'ㄹㅅ','ㄾ':'ㄹㅌ','ㄿ':'ㄹㅍ','ㅀ':'ㄹㅎ','ㅄ':'ㅂㅅ'};
+  const MIX={'ㅘ':'ㅗㅏ','ㅙ':'ㅗㅐ','ㅚ':'ㅗㅣ','ㅝ':'ㅜㅓ','ㅞ':'ㅜㅔ','ㅟ':'ㅜㅣ','ㅢ':'ㅡㅣ'};
+  const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ',JUNG='ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ';
+  const JONG=['','ㄱ','ㄲ','ㄳ','ㄴ','ㄵ','ㄶ','ㄷ','ㄹ','ㄺ','ㄻ','ㄼ','ㄽ','ㄾ','ㄿ','ㅀ','ㅁ','ㅂ','ㅄ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+  const fit=(strokes,[x0,y0,x1,y1])=>strokes.map(s=>s.map(([x,y])=>[x0+x*(x1-x0)/100,y0+y*(y1-y0)/100]));
+  function jamo(ch,b){
+    if(PAIR[ch]){const [p,q]=PAIR[ch],w=b[2]-b[0];return[...jamo(p,[b[0],b[1],b[0]+w*.47,b[3]]),...jamo(q,[b[0]+w*.53,b[1],b[2],b[3]])]}
+    if(MIX[ch]){const [h,v]=MIX[ch],w=b[2]-b[0],hgt=b[3]-b[1];return[...jamo(h,[b[0],b[1]+hgt*.42,b[0]+w*.68,b[1]+hgt*.98]),...jamo(v,[b[0]+w*.58,b[1],b[2],b[3]])]}
+    return fit(K[ch]||M[ch]||[],b);
+  }
+  const VERT='ㅏㅐㅑㅒㅓㅔㅕㅖㅣ',HORI='ㅗㅛㅜㅠㅡ';
+  function hangul(ch){
+    const c=ch.charCodeAt(0)-0xAC00;
+    if(c<0||c>11171){const b=M[ch]?[14,6,86,94]:[12,10,88,90];return jamo(ch,b)}
+    const cho=CHO[Math.floor(c/588)],jung=JUNG[Math.floor(c%588/28)],jong=JONG[c%28];
+    const t=VERT.includes(jung)?0:HORI.includes(jung)?1:2;
+    const L=jong?[[[10,6,50,54],[48,2,92,62],[16,64,84,97]],[[26,3,74,32],[6,31,94,59],[22,62,78,97]],[[10,3,48,32],[4,2,96,62],[22,65,78,97]]][t]
+               :[[[8,16,54,84],[50,6,94,94]],[[22,6,78,50],[6,48,94,94]],[[10,6,50,44],[4,4,96,96]]][t];
+    return[...jamo(cho,L[0]),...jamo(jung,L[1]),...(jong?jamo(jong,L[2]):[])];
+  }
+  /* 숫자 0~9 (가운데 22~78 칸) */
+  const D={
+    '0':[ring(50,50,27,40)],
+    '1':[S([50,10],[50,90])],
+    '2':[S(A(50,32,25,22,-170,25),[24,90],[78,90])],
+    '3':[S(A(48,30,24,20,-160,90),A(48,70,27,20,-90,160))],
+    '4':[S([58,10],[22,66],[80,66]),S([64,36],[64,92])],
+    '5':[S([30,12],[29,47],A(48,65,25,25,-138,155)),S([30,12],[74,12])],
+    '6':[S(Q([68,12],[30,20],[28,68]),A(50,68,22,22,180,-165))],
+    '7':[S([22,12],[78,12],[42,90])],
+    '8':[S(C([68,24],[66,6],[32,6],[32,26]),C([32,26],[32,46],[72,50],[72,70]),C([72,70],[72,95],[28,95],[28,70]),C([28,70],[28,50],[68,44],[68,24]))],
+    '9':[S(A(48,32,23,22,-5,-360),[71,32],[71,90])],
+  };
+  /* 영어: 위 줄 14, 가운데 44, 밑줄 76, 아래 꼬리 96 */
+  const E={
+    A:[S([50,14],[22,76]),S([50,14],[78,76]),S([33,54],[67,54])],
+    B:[S([24,14],[24,76]),S([24,14],[50,14],C([50,14],[74,14],[74,44],[50,44]),[24,44]),S([24,44],[52,44],C([52,44],[80,44],[80,76],[52,76]),[24,76])],
+    C:[A(52,45,28,31,-40,-320)],
+    D:[S([24,14],[24,76]),S([24,14],[44,14],C([44,14],[82,14],[82,76],[44,76]),[24,76])],
+    E:[S([26,14],[26,76]),S([26,14],[76,14]),S([26,45],[66,45]),S([26,76],[76,76])],
+    F:[S([26,14],[26,76]),S([26,14],[76,14]),S([26,45],[66,45])],
+    G:[A(52,45,28,31,-40,-325),S([56,50],[78,50],[78,76])],
+    H:[S([24,14],[24,76]),S([76,14],[76,76]),S([24,45],[76,45])],
+    I:[S([50,14],[50,76]),S([34,14],[66,14]),S([34,76],[66,76])],
+    J:[S([62,14],[62,56],C([62,56],[62,82],[30,82],[28,62]))],
+    K:[S([26,14],[26,76]),S([74,14],[26,50]),S([40,40],[76,76])],
+    L:[S([28,14],[28,76],[76,76])],
+    M:[S([20,14],[20,76]),S([20,14],[50,62],[80,14],[80,76])],
+    N:[S([24,14],[24,76]),S([24,14],[76,76],[76,14])],
+    O:[ring(50,45,28,31)],
+    P:[S([24,14],[24,76]),S([24,14],[50,14],C([50,14],[78,14],[78,46],[50,46]),[24,46])],
+    Q:[ring(50,45,28,31),S([56,58],[80,82])],
+    R:[S([24,14],[24,76]),S([24,14],[50,14],C([50,14],[78,14],[78,46],[50,46]),[24,46]),S([42,46],[76,76])],
+    S:[S(C([74,24],[66,10],[28,10],[28,28]),C([28,28],[28,44],[74,42],[74,60]),C([74,60],[74,84],[30,84],[24,66]))],
+    T:[S([50,14],[50,76]),S([22,14],[78,14])],
+    U:[S([24,14],[24,54],C([24,54],[24,82],[76,82],[76,54]),[76,14])],
+    V:[S([22,14],[50,76],[78,14])],
+    W:[S([14,14],[32,76],[50,24],[68,76],[86,14])],
+    X:[S([24,14],[76,76]),S([76,14],[24,76])],
+    Y:[S([24,14],[50,45]),S([76,14],[50,45],[50,76])],
+    Z:[S([24,14],[76,14],[24,76],[76,76])],
+    a:[A(48,60,19,16,-25,-335),S([67,44],[67,76])],
+    b:[S([28,14],[28,76]),A(46,60,18,16,180,540)],
+    c:[A(50,60,20,16,-35,-325)],
+    d:[A(46,60,19,16,-25,-335),S([66,14],[66,76])],
+    e:[S([28,60],[70,60],A(49,60,21,16,0,-320))],
+    f:[S(C([66,20],[62,10],[46,10],[46,28]),[46,76]),S([32,44],[62,44])],
+    g:[A(46,60,19,16,-25,-335),S([66,44],[66,88],C([66,88],[66,101],[40,101],[32,92]))],
+    h:[S([28,14],[28,76]),S([28,58],C([28,58],[30,40],[70,40],[70,58]),[70,76])],
+    i:[S([50,44],[50,76]),S([50,27],[50,31])],
+    j:[S([56,44],[56,86],C([56,86],[56,100],[36,100],[30,90])),S([56,27],[56,31])],
+    k:[S([30,14],[30,76]),S([68,44],[30,62]),S([42,56],[70,76])],
+    l:[S([50,14],[50,76])],
+    m:[S([18,44],[18,76]),S([18,58],C([18,58],[20,40],[48,40],[49,58]),[49,76]),S([49,58],C([49,58],[51,40],[80,40],[80,58]),[80,76])],
+    n:[S([28,44],[28,76]),S([28,58],C([28,58],[30,40],[70,40],[70,58]),[70,76])],
+    o:[ring(50,60,20,16)],
+    p:[S([30,44],[30,96]),A(48,60,18,16,180,540)],
+    q:[A(48,60,19,16,-25,-335),S([67,44],[67,96])],
+    r:[S([34,44],[34,76]),S([34,58],C([34,58],[38,42],[60,40],[70,48]))],
+    s:[S(C([68,48],[62,40],[34,40],[34,51]),C([34,51],[34,60],[68,58],[68,68]),C([68,68],[68,80],[36,80],[30,70]))],
+    t:[S([48,20],[48,76]),S([32,44],[64,44])],
+    u:[S([28,44],[28,62],C([28,62],[28,80],[70,80],[70,62])),S([70,44],[70,76])],
+    v:[S([26,44],[50,76],[74,44])],
+    w:[S([16,44],[32,76],[50,52],[68,76],[84,44])],
+    x:[S([28,44],[72,76]),S([72,44],[28,76])],
+    y:[S([28,44],[52,74]),S([74,44],[52,74],[34,98])],
+    z:[S([28,44],[72,44],[28,76],[72,76])],
+  };
+  function digits(str){
+    const n=str.length,sx=Math.min(1,92/(n*56+(n-1)*10)),W=(n*56+(n-1)*10)*sx,x0=50-W/2;
+    return[...str].flatMap((d,i)=>(D[d]||[]).map(s=>s.map(([x,y])=>[x0+i*66*sx+(x-22)*sx,y])));
+  }
+  /* 한 글자의 획 목록과 보조선 종류 */
+  function glyph(ch,kind){
+    if(kind==='traceEn')return{strokes:E[ch]||[],lines:'en',w:9.5,tol:15};
+    if(kind==='traceNum')return{strokes:digits(ch),lines:'num',w:ch.length>1?8.5:10,tol:ch.length>1?13:16};
+    const syl=ch.charCodeAt(0)>=0xAC00;
+    return{strokes:hangul(ch),lines:'ko',w:syl?7.5:10,tol:syl?12:16};
+  }
+  /* ── 판정 도구 ── */
+  const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  function resample(pts,step=2){
+    if(pts.length<2)return pts.slice();
+    const out=[pts[0]];let carry=0;
+    for(let i=1;i<pts.length;i++){
+      const a=pts[i-1],b=pts[i],d=dist(a,b);if(!d)continue;
+      let t=(step-carry)/d;
+      while(t<=1){out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]);t+=step/d}
+      carry=(carry+d)%step;
+    }
+    const l=pts[pts.length-1];if(dist(out[out.length-1],l)>.5)out.push(l);
+    return out;
+  }
+  const len=p=>p.reduce((s,q,i)=>i?s+dist(p[i-1],q):0,0);
+  const evenly=(p,k)=>{const r=resample(p,Math.max(.5,len(p)/(k-1)));while(r.length<k)r.push(r[r.length-1]);return r.slice(0,k)};
+  /* 한 획을 미리 계산: 촘촘한 점, 닫힌 획(ㅇ·O·0·8)인지, 점 획(i·j)인지 */
+  function prep(s){const p=resample(s,2),L=len(s);return{pts:p,L,closed:L>20&&dist(s[0],s[s.length-1])<6,dot:L<8}}
+  /* 사용자가 그린 한 줄(path)을 획(st)에 맞춰 본다. cov: 이번 획에서 이미 덮은 점들(Set) */
+  function check(st,path,tol,cov){
+    const P=resample(path,2),T=st.pts;
+    if(st.dot)return dist(P[0],T[0])<tol*1.3&&len(P)<30?{ok:1,done:1}:{ok:0,why:'off'};
+    if(len(P)<6)return{ok:0,why:'tiny'};
+    const near=P.map(p=>{let bi=0,bd=1e9;T.forEach((t,i)=>{const d=dist(p,t);if(d<bd){bd=d;bi=i}});return[bi,bd]});
+    const on=near.filter(([,d])=>d<tol).length/P.length;
+    if(st.closed){
+      const K=32,u=evenly(P,K),f=evenly(T,K),r=f.slice().reverse();
+      const best=arr=>{let m=1e9;for(let sh=-5;sh<=5;sh++){let s=0;for(let i=0;i<K;i++)s+=dist(u[i],arr[((i+sh)%K+K)%K]);m=Math.min(m,s/K)}return m};
+      const dF=best(f),dR=best(r),ok=dF<tol*1.15&&on>.6;
+      if(ok&&dF<=dR+1)return{ok:1,done:1};
+      if(on>.55&&dR<dF&&dR<tol*1.15)return{ok:0,why:'dir'};
+      return{ok:0,why:'off'};
+    }
+    if(on<.62)return{ok:0,why:'off'};
+    /* 시작·끝: 갈림길에서는 시작은 앞쪽, 끝은 뒤쪽 점으로 본다 */
+    const pick=(p,first)=>{let bd=1e9;T.forEach(t=>bd=Math.min(bd,dist(p,t)));let idx=first?1e9:-1;T.forEach((t,i)=>{if(dist(p,t)<bd+(first?5:2))idx=first?Math.min(idx,i):Math.max(idx,i)});return idx};
+    const n=T.length-1,a=pick(P[0],1)/n,b=pick(P[P.length-1],0)/n;
+    if(b<a-.12)return{ok:0,why:'dir'};
+    const prev=cov.size?Math.max(...cov)/n:0;
+    if(a>prev+.3)return{ok:0,why:cov.size?'gap':'start'};
+    const add=new Set(cov),lo=a*n-4,hi=b*n+4;
+    T.forEach((t,i)=>{if(i>=lo&&i<=hi&&P.some(p=>dist(p,t)<tol))add.add(i)});
+    const covered=add.size/T.length,reach=Math.max(...add)/n;
+    return{ok:1,cov:add,done:covered>=.7&&reach>=.88};
+  }
+  return{glyph,prep,check,resample,len,PAIR,K,M,D,E};
+})();
+const JAMO_NAME={'ㄱ':'기역','ㄴ':'니은','ㄷ':'디귿','ㄹ':'리을','ㅁ':'미음','ㅂ':'비읍','ㅅ':'시옷','ㅇ':'이응','ㅈ':'지읒','ㅊ':'치읓','ㅋ':'키읔','ㅌ':'티읕','ㅍ':'피읖','ㅎ':'히읗','ㅏ':'아','ㅑ':'야','ㅓ':'어','ㅕ':'여','ㅗ':'오','ㅛ':'요','ㅜ':'우','ㅠ':'유','ㅡ':'으','ㅣ':'이'};
+function traceRound(key){return(i,p,R,S)=>{
+  if(!S.list){
+    const syl=['곰','문','별','달','산','밤','눈','손','발','공','집','책','밥','옷','꽃','닭'];
+    if(key==='traceKo')S.list=hard?shuffle(syl).slice(0,ROUNDS):[...shuffle(Object.keys(JAMO_NAME)).slice(0,2),...shuffle(syl).slice(0,ROUNDS-2)];
+    else if(key==='traceEn')S.list=shuffle(ABC).slice(0,ROUNDS).map(c=>hard?c.toLowerCase():c);
+    else S.list=hard?shuffle(nums(10,99)).slice(0,ROUNDS).map(String):[...shuffle(nums(0,9)).slice(0,3),...shuffle(nums(10,20)).slice(0,ROUNDS-3)].map(String);
+  }
+  const ch=S.list[i];
+  R.set(ch,null);
+  const lang=key==='traceEn'?'en-US':'ko-KR',word=JAMO_NAME[ch]||ch;
+  const gl=TR.glyph(ch,key),ST=gl.strokes.map(TR.prep),n=ST.length;
+  shell(i,`<p class="q" id="tq">번호 순서대로, 화살표를 따라 써요</p><canvas width="420" height="420"></canvas><div class="row"><button id="show">👀 순서 보기</button><button id="clr">처음부터</button></div>`);
+  app.querySelector('#spk').onclick=()=>say(word,lang);say(word,lang);
+  const cv=app.querySelector('canvas'),g=cv.getContext('2d');if(!g)return;
+  const col=TABS[tab].c,PX=u=>30+u*3.6,UN=v=>(v-30)/3.6,W=gl.w*3.6;
+  const msg=t=>{const m=app.querySelector('#msg');if(m)m.textContent=t};
+  let cur=0,ink=[],part=[],cov=new Set(),bad=null,demo=null,done=false,nMiss=0,raf=0;
+  const path=(pts,w,c,upTo)=>{if(!pts.length)return;g.beginPath();g.lineWidth=w;g.lineCap=g.lineJoin='round';g.strokeStyle=c;const m=upTo==null?pts.length:upTo;g.moveTo(PX(pts[0][0]),PX(pts[0][1]));for(let j=1;j<m;j++)g.lineTo(PX(pts[j][0]),PX(pts[j][1]));if(m===1)g.lineTo(PX(pts[0][0])+.1,PX(pts[0][1]));g.stroke()};
+  const lines=()=>{
+    g.save();g.lineWidth=2;g.strokeStyle='#efe6d6';g.setLineDash([8,8]);
+    if(gl.lines==='en'){[14,76].forEach(y=>{g.setLineDash([]);g.beginPath();g.moveTo(14,PX(y));g.lineTo(406,PX(y));g.stroke()});g.setLineDash([8,8]);[44,96].forEach(y=>{g.beginPath();g.moveTo(14,PX(y));g.lineTo(406,PX(y));g.stroke()})}
+    else{g.beginPath();g.moveTo(210,14);g.lineTo(210,406);g.moveTo(14,210);g.lineTo(406,210);g.stroke()}
+    g.restore();
+  };
+  /* 획 번호: 시작점에서 처음 나아가는 반대쪽에 동그라미 */
+  const label=(j,big)=>{
+    const s=ST[j].pts,a=s[0],b=s[Math.min(s.length-1,4)]||a,d=Math.hypot(b[0]-a[0],b[1]-a[1])||1;
+    let x=PX(a[0])-(b[0]-a[0])/d*(W/2+10),y=PX(a[1])-(b[1]-a[1])/d*(W/2+10);
+    if(ST[j].dot){x=PX(a[0])-W/2-14;y=PX(a[1])}
+    x=Math.min(404,Math.max(16,x));y=Math.min(404,Math.max(16,y));
+    const r=big?15:11;g.beginPath();g.arc(x,y,r,0,7);g.fillStyle=big?col:'#fff';g.fill();g.lineWidth=2;g.strokeStyle=big?'#fff':'#cdbd9f';g.stroke();
+    g.fillStyle=big?'#fff':'#a39270';g.font=`800 ${big?17:13}px sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(j+1,x,y+1);
+  };
+  /* 지금 쓸 획 위 화살표: 가운데 선 + 군데군데 화살촉 */
+  const arrow=s=>{
+    const P=s.pts;g.save();g.strokeStyle='#d98c1f';g.fillStyle='#d98c1f';g.lineWidth=3;g.setLineDash([6,7]);path(P,3,'#d98c1f');g.setLineDash([]);
+    const head=k=>{const a=P[Math.max(0,k-3)],b=P[k];const an=Math.atan2(b[1]-a[1],b[0]-a[0]),x=PX(b[0]),y=PX(b[1]);g.beginPath();g.moveTo(x+Math.cos(an)*9,y+Math.sin(an)*9);g.lineTo(x+Math.cos(an+2.5)*11,y+Math.sin(an+2.5)*11);g.lineTo(x+Math.cos(an-2.5)*11,y+Math.sin(an-2.5)*11);g.closePath();g.fill()};
+    if(!s.dot){const step=Math.max(12,Math.round(P.length/3));for(let k=step;k<P.length-4;k+=step)head(k);head(P.length-1)}
+    g.restore();
+  };
+  const draw=()=>{
+    g.clearRect(0,0,420,420);lines();
+    ST.forEach(s=>path(s.pts,W,'#eee3cf'));
+    if(!done&&!demo&&ST[cur])path(ST[cur].pts,W,'#ffe0a3');
+    ink.forEach(ps=>ps.forEach(q=>path(q,W*.78,col)));
+    part.forEach(q=>path(q,W*.78,col));
+    if(bad)path(bad,W*.6,'rgba(239,111,108,.55)');
+    if(demo){
+      ST.forEach((s,j)=>{if(j<demo.j)path(s.pts,W*.78,col+'99')});
+      const s=ST[demo.j];if(s){const m=Math.max(1,Math.round(demo.t*s.pts.length));path(s.pts,W*.78,col,m);const pt=s.pts[m-1];g.beginPath();g.arc(PX(pt[0]),PX(pt[1]),W*.42,0,7);g.fillStyle='#fff';g.fill();g.lineWidth=4;g.strokeStyle=col;g.stroke();label(demo.j,true)}
+      return;
+    }
+    if(!done){for(let j=n-1;j>cur;j--)label(j,false);if(ST[cur]){arrow(ST[cur]);label(cur,true)}}
+  };
+  /* 시범: from 획부터 to 획까지 차례로 그려 보인다 */
+  const demoRun=(from,to,after)=>{
+    cancelAnimationFrame(raf);const id=run;demo={j:from,t:0};let last=0;
+    const tick=ts=>{
+      if(id!==run||!cv.isConnected){demo=null;return}
+      if(!last)last=ts;const dt=Math.min(64,ts-last);last=ts;
+      const s=ST[demo.j];demo.t+=dt/Math.max(380,s.L*9);
+      if(demo.t>=1.25){demo.j++;demo.t=0;if(demo.j>to){demo=null;draw();if(after)after();return}}
+      draw();raf=requestAnimationFrame(tick);
+    };
+    draw();raf=requestAnimationFrame(tick);
+  };
+  const stopDemo=()=>{if(demo){cancelAnimationFrame(raf);demo=null;draw()}};
+  const at=e=>{const r=cv.getBoundingClientRect();return[UN((e.clientX-r.left)*420/r.width),UN((e.clientY-r.top)*420/r.height)]};
+  let pen=null;
+  cv.onpointerdown=e=>{if(done)return;stopDemo();bad=null;cv.setPointerCapture(e.pointerId);pen=[at(e)];part.push(pen);draw()};
+  cv.onpointermove=e=>{if(!pen||done)return;pen.push(at(e));draw()};
+  cv.onpointerup=cv.onpointercancel=()=>{
+    if(!pen||done)return;const P=pen;pen=null;
+    const r=TR.check(ST[cur],P,gl.tol,cov);
+    if(r.ok){
+      if(r.cov)cov=r.cov;
+      if(!r.done){draw();return}
+      ink.push(part);part=[];cov=new Set();cur++;nMiss=0;blip();
+      if(cur>=n){done=true;draw();msg('');R.right(word,lang);return}
+      msg(`잘했어요! 이번엔 ${cur+1}번`);draw();return;
+    }
+    if(r.why==='tiny'){part.pop();draw();return}
+    /* 틀린 줄: 다른(뒤) 획을 먼저 썼는지 본다 */
+    let why=r.why;
+    for(let j=cur+1;j<n&&why!=='order';j++){const o=TR.check(ST[j],P,gl.tol,new Set());if(o.ok&&(o.done||o.cov&&o.cov.size/ST[j].pts.length>.6))why='order'}
+    part.pop();bad=P;nMiss++;
+    const t=why==='order'?`앗, 순서가 달라요. ${cur+1}번부터 써요`:why==='dir'?'화살표 방향으로 써 봐요':why==='gap'?'이어서 끝까지 써 봐요':`${cur+1}번 동그라미에서 시작해요`;
+    msg(t+' 😊');if(nMiss<=2||why!=='off')say(t.replace(/(\d+)번/,(m,d)=>(['','일','이','삼','사','오','육','칠','팔','구','십','십일','십이','십삼','십사','십오'][+d]||d)+' 번'));
+    later(()=>{bad=null;demoRun(cur,cur)},650);draw();
+  };
+  app.querySelector('#show').onclick=()=>{if(done)return;bad=null;part=[];cov=new Set();demoRun(cur,n-1,()=>msg(`${cur+1}번부터 써 봐요`))};
+  app.querySelector('#clr').onclick=()=>{if(done)return;stopDemo();cur=0;ink=[];part=[];cov=new Set();bad=null;msg('');draw()};
+  draw();later(()=>demoRun(0,n-1,()=>msg('1번부터 써 봐요')),500);
 }}
 
 /* ───────── 알파벳 짝 맞추기 ───────── */
