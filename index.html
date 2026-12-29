@@ -318,9 +318,12 @@ function audioUp(){try{if(navigator.audioSession)navigator.audioSession.type='pl
   try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}}
 document.addEventListener('pointerdown',audioUp,true);document.addEventListener('touchend',audioUp,true);
 const abuf=new Map();
+/* 녹음 앞뒤의 긴 무음을 잘라 문장 사이가 늘어지지 않게 한다 */
+function trimBuf(b){try{const d=b.getChannelData(0),r=b.sampleRate,th=.01;let i=0,j=d.length-1;while(i<j&&Math.abs(d[i])<th)i++;while(j>i&&Math.abs(d[j])<th)j--;
+  const st=Math.max(0,i/r-.04),en=Math.min(b.duration,j/r+.12);return{b,st,len:Math.max(.05,en-st)}}catch(e){return{b,st:0,len:b.duration}}}
 function getBuf(key){
   if(!abuf.has(key))abuf.set(key,fetch(`voice/${key}.mp3`).then(r=>{if(!r.ok)throw Error('없음');return r.arrayBuffer()})
-    .then(b=>new Promise((ok,no)=>ac.decodeAudioData(b,ok,no))).catch(e=>{abuf.delete(key);throw e}));
+    .then(b=>new Promise((ok,no)=>ac.decodeAudioData(b,ok,no))).then(trimBuf).catch(e=>{abuf.delete(key);throw e}));
   return abuf.get(key);
 }
 let SQ=[],talkNow=null;
@@ -340,7 +343,7 @@ function nextTalk(){
   const it=talkNow=SQ.shift();let fin=false;
   const done=()=>{if(fin)return;fin=true;if(it.t)clearTimeout(it.t);if(talkNow===it){talkNow=null;nextTalk()}};
   if(it.key&&ac&&ac.state==='running'){
-    getBuf(it.key).then(b=>{if(talkNow!==it)return;const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.onended=done;it.src=s;s.start()})
+    getBuf(it.key).then(b=>{if(talkNow!==it)return;const s=ac.createBufferSource();s.buffer=b.b;s.connect(ac.destination);s.onended=done;it.src=s;s.start(0,b.st,b.len)})
       .catch(()=>{if(talkNow===it)deviceSay(it,done)});
   }else deviceSay(it,done);
 }
